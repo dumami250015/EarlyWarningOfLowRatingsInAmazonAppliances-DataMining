@@ -14,6 +14,7 @@ from build_report import INK, MARGIN, MEMBERS, WIDTH, fmt, percent, rows, read_j
 from data_io import read_products
 
 ROOT = Path(__file__).resolve().parent
+REPOSITORY_URL = "https://github.com/dumami250015/EarlyWarningOfLowRatingsInAmazonAppliances-DataMining.git"
 DISPLAY = {
     "j48": "J48", "j48_laplace": "J48 + Laplace", "reptree": "REPTree", "random_forest": "RandomForest",
     "logistic": "Logistic", "naive_bayes": "NaiveBayes", "adaboost": "AdaBoostM1", "logitboost": "LogitBoost",
@@ -169,7 +170,8 @@ def report(code, output):
           f"Selecting a threshold by F2 on training predictions changed mean recall "
           f"from {percent(fixed['recall_risk'])} to {percent(f2['recall_risk'])} and precision from "
           f"{percent(fixed['precision_risk'])} to {percent(f2['precision_risk'])}. We examine class imbalance, "
-          "the utility of sequence mining, and sensitivity to calendar shift.", "abstract")
+          "the utility of sequence mining, and sensitivity to calendar shift. The code is available on "
+          f'<link href="{REPOSITORY_URL}" color="#173e76">GitHub</link>.', "abstract")
 
     p.section("1. Introduction")
     p.add("Early warning can help a marketplace triage a limited number of products for manual review. Data mining identifies "
