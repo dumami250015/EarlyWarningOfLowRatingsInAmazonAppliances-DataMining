@@ -6,7 +6,36 @@ Given the first **10 valid reviews** of an Amazon Appliances parent product, the
 
 In the primary experiment, CatBoost achieved **0.5070 Average Precision (AP)** versus **0.3818** for J48 on the same 17,868 products and 10 test folds. CatBoost + PrefixSpan reached **0.5074**, the highest mean AP in the fixed-configuration comparison. The gain from adding sequence features was small relative to the variation across folds.
 
-[Read the report](report.pdf) · [Run a demo](#quick-start-on-windows) · [Understand the method](#methodology) · [Review the results](#experimental-results) · [Reproduce the experiments](#reproduce-the-experiments)
+[Read the report](report.pdf)
+
+## Table of contents
+
+- [Prediction task](#prediction-task)
+  - [Worked example](#worked-example)
+- [Dataset and preprocessing](#dataset-and-preprocessing)
+  - [Prepared product schema](#prepared-product-schema)
+- [Methodology](#methodology)
+  - [Six base features](#six-base-features)
+  - [Sequence features with PrefixSpan](#sequence-features-with-prefixspan)
+  - [Model comparisons](#model-comparisons)
+  - [Evaluation and metrics](#evaluation-and-metrics)
+- [Experimental results](#experimental-results)
+  - [Primary experiment with fixed settings](#primary-experiment-with-fixed-settings)
+  - [Additional experiments](#additional-experiments)
+  - [Scope and limitations](#scope-and-limitations)
+- [Quick start on Windows](#quick-start-on-windows)
+  - [1. Create the Python environment](#1-create-the-python-environment)
+  - [2. Predict with a saved model](#2-predict-with-a-saved-model)
+  - [3. Evaluate a single real fold](#3-evaluate-a-single-real-fold)
+- [Reproduce the experiments](#reproduce-the-experiments)
+  - [Run all ten folds and train final models](#run-all-ten-folds-and-train-final-models)
+  - [Rebuild the product dataset from raw reviews](#rebuild-the-product-dataset-from-raw-reviews)
+  - [Evaluate your own train and test files](#evaluate-your-own-train-and-test-files)
+  - [Run the additional experiments](#run-the-additional-experiments)
+  - [Run tests and regenerate the PDF](#run-tests-and-regenerate-the-pdf)
+  - [Troubleshooting](#troubleshooting)
+- [Repository layout and experiment artifacts](#repository-layout-and-experiment-artifacts)
+- [Team](#team)
 
 ## Prediction task
 
