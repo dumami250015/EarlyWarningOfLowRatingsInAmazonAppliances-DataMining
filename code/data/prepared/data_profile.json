@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "product_schema_version": 1,
+  "products_file": "products.csv.gz",
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "raw_file": "Appliances.jsonl",
+  "raw_bytes": 929451412,
+  "raw_sha256": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+  "source_url": "https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/resolve/8625e87e5ec693ccba0a00931016df5e8884cab7/raw/review_categories/Appliances.jsonl",
+  "revision": "8625e87e5ec693ccba0a00931016df5e8884cab7",
+  "source_config": {
+    "timestamp_field": "timestamp",
+    "timestamp_unit": "ms",
+    "timestamp_min_utc": "1996-01-01T00:00:00Z",
+    "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z"
+  },
+  "sample_rule": [
+    10,
+    5,
+    2
+  ],
+  "raw_rows": 2128605,
+  "invalid_json": 0,
+  "missing_id": 0,
+  "invalid_rating": 0,
+  "invalid_timestamp": 0,
+  "duplicates_removed": 22657,
+  "clean_reviews": 2105948,
+  "missing_timestamp_field": 0,
+  "invalid_timestamp_type": 0,
+  "timestamp_out_of_range": 0,
+  "products_total": 94319,
+  "products_under_15": 76439,
+  "products_tied_timestamp": 12,
+  "products_used": 17868,
+  "normal_count": 14502,
+  "risk_count": 3366,
+  "both_timestamp_fields": 0,
+  "comparable_timestamp_pairs": 0,
+  "unequal_timestamp_pairs": 0,
+  "products_between_10_and_14": 5474,
+  "status": "ok",
+  "products_columns": 5,
+  "reviews_per_product_bins": {
+    "1–4": 58638,
+    "5–9": 12327,
+    "10–14": 5474,
+    "15–29": 7342,
+    "30+": 10538
+  },
+  "future_low_count_bins": {
+    "0": 9674,
+    "1": 4828,
+    "2": 2018,
+    "3": 862,
+    "4": 354,
+    "5": 132
+  },
+  "example_invalid_line_numbers": {},
+  "clean_timestamp_range_utc": [
+    "2000-10-23T14:37:23.000+00:00",
+    "2023-09-12T16:29:17.016+00:00"
+  ],
+  "tie_rate_among_products_with_15_reviews": 0.0006711409395973154,
+  "risk_rate_among_eligible": 0.18838146406984554,
+  "span_days_percentiles": {
+    "p10": 58.865617898148145,
+    "p50": 280.1874549884259,
+    "p90": 1031.6327541261578,
+    "p99": 2012.9655638936329
+  },
+  "sqlite_query_plan": [
+    "SCAN reviews"
+  ]
+}

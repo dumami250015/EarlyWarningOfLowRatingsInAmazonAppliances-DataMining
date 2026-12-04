@@ -1,0 +1,25 @@
+{
+  "timestamp_field": "timestamp",
+  "timestamp_unit": "ms",
+  "timestamp_min_utc": "1996-01-01T00:00:00Z",
+  "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z",
+  "history_count": 10,
+  "future_count": 5,
+  "risk_min_low_count": 2,
+  "folds": 10,
+  "split_seed": 42,
+  "risk_threshold": 0.5,
+  "sqlite_batch_size": 10000,
+  "weka": {"max_heap_size": "512m"},
+  "prefixspan": {"min_support": 0.05, "min_length": 2, "max_length": 3},
+  "catboost": {
+    "iterations": 300, "depth": 4, "learning_rate": 0.05,
+    "loss_function": "Logloss", "task_type": "CPU", "thread_count": 2,
+    "random_seed": 42, "allow_writing_files": false, "verbose": false
+  },
+  "xgboost": {
+    "n_estimators": 300, "max_depth": 4, "learning_rate": 0.05,
+    "objective": "binary:logistic", "eval_metric": "logloss",
+    "tree_method": "hist", "device": "cpu", "n_jobs": 2, "random_state": 42
+  }
+}

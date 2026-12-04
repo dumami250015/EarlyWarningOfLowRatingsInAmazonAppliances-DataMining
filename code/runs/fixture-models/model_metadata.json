@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "product_schema_version": 1,
+  "feature_schema_version": 1,
+  "products_sha256": "f6ad37d8b8b7019af20bb87ff58cc84fc30059e94a55c38c71e317fe16da3ca0",
+  "config_sha256": "84a442aaac95c6ad1ef04219e491856df6605270c1d678533aa860227d93d9a1",
+  "training_policy": "fixed_v1",
+  "evaluation_run_sha256": "333bb375dbbdae3989cd0132bbe029c12649f89bffdaf0cd8395e9e0228a73c1",
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "catboost": "1.2.10",
+      "xgboost": "3.2.0",
+      "python-weka-wrapper3": "0.3.3",
+      "JPype1": "1.6.0"
+    },
+    "java": "25.0.4.1",
+    "weka": "3.9.7",
+    "j48_options": [
+      "-C",
+      "0.25",
+      "-M",
+      "2"
+    ]
+  },
+  "history_count": 10,
+  "timestamp_unit": "ms",
+  "class_mapping": {
+    "NORMAL": 0,
+    "RISK": 1
+  },
+  "sequence_symbols": {
+    "1": "L",
+    "2": "L",
+    "3": "M",
+    "4": "H",
+    "5": "H"
+  },
+  "models": {
+    "j48": {
+      "id": "j48",
+      "algorithm": "weka",
+      "model_file": "DECISIONTREE.model",
+      "model_sha256": "504e4b434d608b9f85f285c0a80d07705626a5da33cf64637c5ef7e75a7a2315",
+      "feature_names": [
+        "mean_rating",
+        "low_ratio",
+        "neutral_ratio",
+        "high_ratio",
+        "last_rating",
+        "span_days"
+      ],
+      "threshold": 0.5,
+      "parameters": {
+        "max_heap_size": "512m"
+      },
+      "patterns_file": null,
+      "patterns_sha256": null
+    },
+    "catboost": {
+      "id": "catboost",
+      "algorithm": "catboost",
+      "model_file": "CATBOOST.cbm",
+      "model_sha256": "7321026c17825e2b3b3d8e30484acac2af9fc9abc61bdf81d31b49a41e31394a",
+      "feature_names": [
+        "mean_rating",
+        "low_ratio",
+        "neutral_ratio",
+        "high_ratio",
+        "last_rating",
+        "span_days"
+      ],
+      "threshold": 0.5,
+      "parameters": {
+        "iterations": 300,
+        "depth": 4,
+        "learning_rate": 0.05,
+        "loss_function": "Logloss",
+        "task_type": "CPU",
+        "thread_count": 2,
+        "random_seed": 42,
+        "allow_writing_files": false,
+        "verbose": false
+      },
+      "patterns_file": null,
+      "patterns_sha256": null
+    },
+    "catboost_prefixspan": {
+      "id": "catboost_prefixspan",
+      "algorithm": "catboost",
+      "model_file": "CATBOOST_PREFIXSPAN.cbm",
+      "model_sha256": "049dac21e239677c445c81dc26b9b7da235d626390f569e57212829cf229bb59",
+      "feature_names": [
+        "mean_rating",
+        "low_ratio",
+        "neutral_ratio",
+        "high_ratio",
+        "last_rating",
+        "span_days",
+        "pattern_H_H",
+        "pattern_H_L",
+        "pattern_H_M",
+        "pattern_L_H",
+        "pattern_L_L",
+        "pattern_M_H",
+        "pattern_M_L",
+        "pattern_H_H_H",
+        "pattern_H_H_L",
+        "pattern_H_H_M",
+        "pattern_H_L_H",
+        "pattern_H_L_L",
+        "pattern_H_M_H",
+        "pattern_H_M_L",
+        "pattern_L_H_L",
+        "pattern_M_H_H",
+        "pattern_M_H_L",
+        "pattern_M_L_H",
+        "pattern_M_L_L"
+      ],
+      "threshold": 0.5,
+      "parameters": {
+        "iterations": 300,
+        "depth": 4,
+        "learning_rate": 0.05,
+        "loss_function": "Logloss",
+        "task_type": "CPU",
+        "thread_count": 2,
+        "random_seed": 42,
+        "allow_writing_files": false,
+        "verbose": false
+      },
+      "patterns_file": "patterns_final.json",
+      "patterns_sha256": "8272df766931fc4ce164a18baf6dd484b44b0fec9b5de0824e5d931d9b916e2c"
+    },
+    "xgboost": {
+      "id": "xgboost",
+      "algorithm": "xgboost",
+      "model_file": "XGBOOST.ubj",
+      "model_sha256": "45367d6411884eda8af65fa7b8d2bd6255525763d6a421ca7796d7ff64be5a6f",
+      "feature_names": [
+        "mean_rating",
+        "low_ratio",
+        "neutral_ratio",
+        "high_ratio",
+        "last_rating",
+        "span_days"
+      ],
+      "threshold": 0.5,
+      "parameters": {
+        "n_estimators": 300,
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "objective": "binary:logistic",
+        "eval_metric": "logloss",
+        "tree_method": "hist",
+        "device": "cpu",
+        "n_jobs": 2,
+        "random_state": 42
+      },
+      "patterns_file": null,
+      "patterns_sha256": null
+    },
+    "xgboost_prefixspan": {
+      "id": "xgboost_prefixspan",
+      "algorithm": "xgboost",
+      "model_file": "XGBOOST_PREFIXSPAN.ubj",
+      "model_sha256": "9121661655db911a8c6b1605991eb2a287b9c0ed7bf6389bed28f3f4c2ff68c8",
+      "feature_names": [
+        "mean_rating",
+        "low_ratio",
+        "neutral_ratio",
+        "high_ratio",
+        "last_rating",
+        "span_days",
+        "pattern_H_H",
+        "pattern_H_L",
+        "pattern_H_M",
+        "pattern_L_H",
+        "pattern_L_L",
+        "pattern_M_H",
+        "pattern_M_L",
+        "pattern_H_H_H",
+        "pattern_H_H_L",
+        "pattern_H_H_M",
+        "pattern_H_L_H",
+        "pattern_H_L_L",
+        "pattern_H_M_H",
+        "pattern_H_M_L",
+        "pattern_L_H_L",
+        "pattern_M_H_H",
+        "pattern_M_H_L",
+        "pattern_M_L_H",
+        "pattern_M_L_L"
+      ],
+      "threshold": 0.5,
+      "parameters": {
+        "n_estimators": 300,
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "objective": "binary:logistic",
+        "eval_metric": "logloss",
+        "tree_method": "hist",
+        "device": "cpu",
+        "n_jobs": 2,
+        "random_state": 42
+      },
+      "patterns_file": "patterns_final.json",
+      "patterns_sha256": "8272df766931fc4ce164a18baf6dd484b44b0fec9b5de0824e5d931d9b916e2c"
+    }
+  }
+}

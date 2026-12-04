@@ -1,0 +1,23 @@
+{
+  "mode": "neural_supplement",
+  "complete_cv": false,
+  "products_sha256": "f6ad37d8b8b7019af20bb87ff58cc84fc30059e94a55c38c71e317fe16da3ca0",
+  "folds_sha256": "930b856f0c418e2667496a42a14543bef47eb4b309cea030c0dfc0cd84a34995",
+  "models": [
+    "mlp",
+    "mlp_prefixspan",
+    "mlp_history",
+    "cnn1d_history",
+    "catboost_history",
+    "xgboost_history"
+  ],
+  "folds": [
+    1
+  ],
+  "torch": "2.7.1+cpu",
+  "max_epochs": 2,
+  "seed": 42,
+  "thread_count": 2,
+  "batch_size": 512,
+  "history_input": "Six base columns, 10 star values and 9 log1p(day gaps); CNN one-hot encodes the same information"
+}

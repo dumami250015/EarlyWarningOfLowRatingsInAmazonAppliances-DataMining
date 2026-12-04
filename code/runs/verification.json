@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "metric_count": 50,
+  "prediction_count": 89340,
+  "comparisons": {
+    "products_rows_per_run": 8935,
+    "arff_relative_rows": 1787,
+    "arff_absolute_rows": 1787
+  },
+  "relocated_model_ids": [
+    "j48",
+    "catboost",
+    "catboost_prefixspan",
+    "xgboost",
+    "xgboost_prefixspan"
+  ],
+  "report_summary": "Real fold-1 results matched from relative and absolute external paths in both input formats. All five relocated binaries reproduced their saved predictions."
+}

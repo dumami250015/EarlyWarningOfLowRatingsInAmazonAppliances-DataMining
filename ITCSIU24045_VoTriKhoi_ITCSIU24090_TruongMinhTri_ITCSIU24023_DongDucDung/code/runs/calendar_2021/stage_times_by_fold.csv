@@ -1,0 +1,2 @@
+fold_id,arff_write_ms,arff_load_ms,mine_ms,transform_train_ms,transform_test_ms
+1,93.39819999877363,1731.288199982373,61.85090000508353,70.73030000901781,48.39019998325966

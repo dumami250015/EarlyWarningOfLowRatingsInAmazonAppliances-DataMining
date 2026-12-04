@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "n_train": 13668,
+  "min_support": 0.05,
+  "min_length": 2,
+  "max_length": 3,
+  "patterns": [
+    {
+      "pattern": "HH",
+      "feature_name": "pattern_H_H",
+      "support_count": 13595,
+      "support_ratio": 0.994659057652912
+    },
+    {
+      "pattern": "HL",
+      "feature_name": "pattern_H_L",
+      "support_count": 7536,
+      "support_ratio": 0.5513608428446005
+    },
+    {
+      "pattern": "HM",
+      "feature_name": "pattern_H_M",
+      "support_count": 4472,
+      "support_ratio": 0.3271875914544922
+    },
+    {
+      "pattern": "LH",
+      "feature_name": "pattern_L_H",
+      "support_count": 7309,
+      "support_ratio": 0.5347527070529704
+    },
+    {
+      "pattern": "LL",
+      "feature_name": "pattern_L_L",
+      "support_count": 4256,
+      "support_ratio": 0.31138425519461516
+    },
+    {
+      "pattern": "LM",
+      "feature_name": "pattern_L_M",
+      "support_count": 2116,
+      "support_ratio": 0.15481416447175886
+    },
+    {
+      "pattern": "MH",
+      "feature_name": "pattern_M_H",
+      "support_count": 4433,
+      "support_ratio": 0.3243342112964589
+    },
+    {
+      "pattern": "ML",
+      "feature_name": "pattern_M_L",
+      "support_count": 2278,
+      "support_ratio": 0.16666666666666666
+    },
+    {
+      "pattern": "MM",
+      "feature_name": "pattern_M_M",
+      "support_count": 1314,
+      "support_ratio": 0.0961369622475856
+    },
+    {
+      "pattern": "HHH",
+      "feature_name": "pattern_H_H_H",
+      "support_count": 13502,
+      "support_ratio": 0.9878548434299093
+    },
+    {
+      "pattern": "HHL",
+      "feature_name": "pattern_H_H_L",
+      "support_count": 6994,
+      "support_ratio": 0.5117061750073164
+    },
+    {
+      "pattern": "HHM",
+      "feature_name": "pattern_H_H_M",
+      "support_count": 3979,
+      "support_ratio": 0.2911179397131987
+    },
+    {
+      "pattern": "HLH",
+      "feature_name": "pattern_H_L_H",
+      "support_count": 6759,
+      "support_ratio": 0.49451273046532046
+    },
+    {
+      "pattern": "HLL",
+      "feature_name": "pattern_H_L_L",
+      "support_count": 3761,
+      "support_ratio": 0.27516827626573015
+    },
+    {
+      "pattern": "HLM",
+      "feature_name": "pattern_H_L_M",
+      "support_count": 1784,
+      "support_ratio": 0.1305238513315774
+    },
+    {
+      "pattern": "HMH",
+      "feature_name": "pattern_H_M_H",
+      "support_count": 3911,
+      "support_ratio": 0.2861428153350893
+    },
+    {
+      "pattern": "HML",
+      "feature_name": "pattern_H_M_L",
+      "support_count": 1858,
+      "support_ratio": 0.13593795727246122
+    },
+    {
+      "pattern": "HMM",
+      "feature_name": "pattern_H_M_M",
+      "support_count": 1049,
+      "support_ratio": 0.07674860989171788
+    },
+    {
+      "pattern": "LHH",
+      "feature_name": "pattern_L_H_H",
+      "support_count": 6506,
+      "support_ratio": 0.47600234123500146
+    },
+    {
+      "pattern": "LHL",
+      "feature_name": "pattern_L_H_L",
+      "support_count": 3568,
+      "support_ratio": 0.2610477026631548
+    },
+    {
+      "pattern": "LHM",
+      "feature_name": "pattern_L_H_M",
+      "support_count": 1648,
+      "support_ratio": 0.1205736025753585
+    },
+    {
+      "pattern": "LLH",
+      "feature_name": "pattern_L_L_H",
+      "support_count": 3474,
+      "support_ratio": 0.25417032484635643
+    },
+    {
+      "pattern": "LLL",
+      "feature_name": "pattern_L_L_L",
+      "support_count": 2247,
+      "support_ratio": 0.1643985952589991
+    },
+    {
+      "pattern": "LLM",
+      "feature_name": "pattern_L_L_M",
+      "support_count": 926,
+      "support_ratio": 0.06774948785484343
+    },
+    {
+      "pattern": "LMH",
+      "feature_name": "pattern_L_M_H",
+      "support_count": 1677,
+      "support_ratio": 0.12269534679543459
+    },
+    {
+      "pattern": "LML",
+      "feature_name": "pattern_L_M_L",
+      "support_count": 949,
+      "support_ratio": 0.06943225051214516
+    },
+    {
+      "pattern": "MHH",
+      "feature_name": "pattern_M_H_H",
+      "support_count": 3857,
+      "support_ratio": 0.28219198127011996
+    },
+    {
+      "pattern": "MHL",
+      "feature_name": "pattern_M_H_L",
+      "support_count": 1871,
+      "support_ratio": 0.1368890839918057
+    },
+    {
+      "pattern": "MHM",
+      "feature_name": "pattern_M_H_M",
+      "support_count": 1015,
+      "support_ratio": 0.07426104770266316
+    },
+    {
+      "pattern": "MLH",
+      "feature_name": "pattern_M_L_H",
+      "support_count": 1768,
+      "support_ratio": 0.12935323383084577
+    },
+    {
+      "pattern": "MLL",
+      "feature_name": "pattern_M_L_L",
+      "support_count": 1086,
+      "support_ratio": 0.07945566286215978
+    },
+    {
+      "pattern": "MMH",
+      "feature_name": "pattern_M_M_H",
+      "support_count": 1020,
+      "support_ratio": 0.07462686567164178
+    }
+  ]
+}

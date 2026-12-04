@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "fresh_venv": true,
+  "installed_from_locked_local_wheels": true,
+  "test_suite": true,
+  "clean_install_model_ids": [
+    "j48",
+    "catboost",
+    "catboost_prefixspan",
+    "xgboost",
+    "xgboost_prefixspan"
+  ],
+  "clean_arff_paths_byte_identical": true
+}

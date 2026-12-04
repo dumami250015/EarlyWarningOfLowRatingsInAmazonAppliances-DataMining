@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "product_schema_version": 1,
+  "products_file": "products.csv.gz",
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "raw_file": "Appliances.jsonl",
+  "raw_bytes": 929451412,
+  "raw_sha256": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+  "source_url": "https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/resolve/8625e87e5ec693ccba0a00931016df5e8884cab7/raw/review_categories/Appliances.jsonl",
+  "revision": "8625e87e5ec693ccba0a00931016df5e8884cab7",
+  "source_config": {
+    "timestamp_field": "timestamp",
+    "timestamp_unit": "ms",
+    "timestamp_min_utc": "1996-01-01T00:00:00Z",
+    "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z"
+  },
+  "sample_rule": [
+    10,
+    5,
+    2
+  ]
+}

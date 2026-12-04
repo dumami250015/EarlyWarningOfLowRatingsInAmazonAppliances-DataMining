@@ -1,0 +1,41 @@
+{
+  "inner_validation_ids": [
+    "NORMAL-01",
+    "RISK-04",
+    "NORMAL-09"
+  ],
+  "models": {
+    "mlp": {
+      "selected_epoch": 1,
+      "validation_ap_by_epoch": [
+        1.0,
+        1.0
+      ],
+      "search_ms": 3237.2763000021223
+    },
+    "mlp_prefixspan": {
+      "selected_epoch": 1,
+      "validation_ap_by_epoch": [
+        1.0,
+        1.0
+      ],
+      "search_ms": 6.891099998028949
+    },
+    "mlp_history": {
+      "selected_epoch": 1,
+      "validation_ap_by_epoch": [
+        1.0,
+        1.0
+      ],
+      "search_ms": 9.283299994422123
+    },
+    "cnn1d_history": {
+      "selected_epoch": 1,
+      "validation_ap_by_epoch": [
+        1.0,
+        1.0
+      ],
+      "search_ms": 22.669199999654666
+    }
+  }
+}
