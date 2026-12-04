@@ -1,0 +1,14 @@
+{
+  "selection": "descriptive Weka screening",
+  "method": "logistic",
+  "inner_selection_performed": false,
+  "file": "WEKA_LOGISTIC.model",
+  "sha256": "6bf31debb7de23913276def36dfaa81140e8004f09aead7bfce8f8bae341a167",
+  "prediction_check": {
+    "0967805929": 0.0631827364749694,
+    "1563834103": 0.10457468088581282,
+    "1926644743": 0.06013934228382681,
+    "B00004YWK2": 0.14562622460958663,
+    "B00004YWK7": 0.2629982038255517
+  }
+}

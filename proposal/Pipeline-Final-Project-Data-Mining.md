@@ -1,5 +1,43 @@
 # Pipeline triển khai cảnh báo đánh giá thấp trên Amazon Reviews’23
 
+> **Bản cập nhật sau phản biện.** Mục 0 chỉ định quy trình mở rộng và tiêu chí đánh giá trước khi chạy. Các mục 1–15 ghi lại hợp đồng của thí nghiệm gốc, tiếp tục hỗ trợ giao diện Weka/ARFF và năm mô hình đã lưu.
+
+## 0. Quy trình mở rộng sau phản biện
+
+### 0.1. Dữ liệu, nhãn và ranh giới thời điểm
+
+1. Giữ bài toán chính **10 lượt đầu → ít nhất 2 lượt 1–2 sao trong 5 lượt kế tiếp** và giữ nguyên 17.868 ID, lịch sử, nhãn, tệp phân fold của thí nghiệm gốc. Quét lại JSONL đã xác thực, dùng cùng kiểm tra và khóa khử trùng. Đối chiếu tất cả dòng đủ điều kiện với bảng đã khóa trước khi xuất dữ liệu bổ sung.
+2. Tách dữ liệu đầu vào sau lượt 10, dữ liệu đánh giá và thống kê EDA. Đặc trưng bổ sung gồm phân tán điểm, điểm 1 sao, cửa sổ 3/5 lượt cuối, độ dốc, lần thấp cuối, độ dài chuỗi thấp liên tiếp và nhịp thời gian. Dùng số biến thể, tỷ trọng biến thể phổ biến nhất, số reviewer khác nhau, tỷ lệ xác minh và độ dài văn bản của 10 lượt. Không xuất ID reviewer, ID biến thể hay nguyên văn đánh giá trong bảng bổ sung. Khối văn bản trung gian dùng trên máy chạy và giữ ngoài gói nộp.
+3. Chỉ dùng thuộc tính có thể quan sát tại thời điểm dự kiến. Loại helpful vote do không có thời điểm bỏ phiếu, loại metadata snapshot về giá/thương hiệu/danh mục do thiếu lịch sử phiên bản, và loại rating trung bình/số lượt toàn vòng đời. Ghi rõ văn bản và verified purchase giả định phản ánh nội dung tại thời điểm đánh giá do nguồn thiếu lịch sử chỉnh sửa. Không học từ ảnh hoặc ID trực tiếp.
+4. Phân tích riêng nhãn đếm 0–5, nhãn ít nhất ba lượt thấp trong mười lượt sau và nhãn ít nhất hai lượt thấp trong 180 ngày. Đối với nhãn 180 ngày, chỉ đánh giá sản phẩm có đủ 180 ngày quan sát đến cuối corpus. Báo cỡ mẫu, tỷ lệ dương và điểm tham chiếu riêng. Đo phân bố t15−t10 và tỷ lệ RISK theo nhóm thời gian. Mô phỏng Beta–Binomial với hiệu chỉnh phương sai lấy mẫu từ 10 lượt, nhiều mức phân tán và oracle biết p trong mô hình giả định. Mô phỏng dùng để minh họa độ nhiễu, không xác lập cận AP thật hoặc nguyên nhân của một lỗi.
+5. Trích nhóm 10–14 lượt có thứ tự mười lượt xác định. So khớp phân phối sáu đặc trưng và dùng một mô hình fit trên nhóm có nhãn để tạo phân phối điểm. Báo phạm vi áp dụng và loại rõ nhóm thiếu kết quả khỏi tính AP.
+
+### 0.2. Mô hình, đặc trưng và phân hoạch
+
+| Phép so sánh | Thiết kế khóa trước |
+|---|---|
+| Baseline | Tỷ lệ điểm thấp, nghịch đảo điểm trung bình, Beta–Binomial hậu nghiệm dự báo tích phân, logistic chuẩn hóa với một tỷ lệ dư thừa được loại. |
+| Weka | J48 mặc định, J48 Laplace, REPTree, RandomForest, Logistic, NaiveBayes và AdaBoostM1 trên cùng ARFF/cùng fold. Báo AP, tỷ lệ điểm khác nhau, thời gian và thống kê cây J48. Báo ứng viên Weka tốt nhất theo quan sát trên tập mô hình khảo sát, không coi đây là đánh giá lựa chọn thuật toán độc lập. |
+| Ablation CatBoost | Cơ sở → thêm đặc trưng điểm/thời gian → thêm biến thể/reviewer/verified/độ dài → thử thêm điểm văn bản hoặc mẫu chuỗi → kết hợp. Giữ cấu hình cây chung cho phân tích ablation. So sánh XGBoost và các thí nghiệm gốc ở cùng fold. |
+| PrefixSpan | Giữ mẫu gốc L/M/H, support 5%, 2–3 ký hiệu, có khoảng cách tùy ý. Thêm biến thể chiếu tiền tố liên tiếp trên năm lượt cuối với năm mức sao và cờ khoảng thời gian ngắn (≤ 7 ngày) hoặc dài. Lọc support ≥ 1%, xếp theo mutual information train, giữ 12 mẫu. Dùng số lần xuất hiện và vị trí kết thúc gần nhất. Xuất support, P(RISK \| mẫu), lift và support theo lớp. |
+| Văn bản | TF-IDF + logistic cho unigram/bigram từ tiêu đề và nội dung mười lượt đầu. Băm đặc trưng theo hàm cố định vào 65.536 cột để có thể tạo ma trận đếm một lần mà không học từ dữ liệu. IDF và logistic fit riêng từng phân hoạch train. Tạo điểm ngoài mẫu trong từng tập fit của mô hình tầng hai. Dùng mô hình văn bản fit trên toàn bộ tập fit để chấm validation/test tương ứng. Chạy phép so sánh thêm điểm văn bản riêng. |
+| Tinh chỉnh | Khảo sát trọng số lớp, chính quy hóa, tốc độ học và số cây cho cấu hình mở rộng bằng điểm AP trong inner folds. Vòng thử cấu hình có giới hạn được công bố để giữ chi phí tái lập. Không dùng nhãn ngoài fold cho chọn cấu hình. |
+
+Thí nghiệm chính dùng phân hoạch gốc. So sánh CatBoost khóa trước lặp thêm hai phân hoạch phân tầng với seed 43 và 44, dùng seed mô hình khác theo lần lặp, báo riêng từng lần. Khoảng tin cậy 95% và p-value ghép cặp dùng sai số hiệu chỉnh Nadeau–Bengio với tỷ lệ test/train. Hiệu chỉnh Holm cho nhóm phép so sánh đã khai báo. CI chứa 0 chỉ cho thấy độ bất định, không chứng minh hai mô hình tương đương.
+
+### 0.3. Ngưỡng, thời gian và chẩn đoán
+
+- Sinh điểm OOF trong ba fold nội bộ cho CatBoost khóa trước. Fit hiệu chuẩn sigmoid từ các điểm này. Chọn ngưỡng tối đa F2 và ngưỡng chi phí 3 FN : 1 FP trên điểm train đã hiệu chuẩn. Áp dụng một lần lên outer-test. Báo score gốc ở 0.5, hiệu chuẩn, F1-RISK, ROC-AUC, Brier, log loss, PR, reliability, lift/gain và precision/recall theo ngân sách 1%, 5%, 10%. Quyết định hòa điểm bằng ID cố định.
+- Chạy ba holdout lịch 2019, 2020, 2021. Chỉ huấn luyện khi nhãn đã xác định trước mốc và chỉ kiểm thử khi lượt 10 từ mốc trở đi. Hiệu chuẩn dùng dự báo validation theo thời gian bên trong tập train. Báo AP, AP chuẩn hóa, AP/prevalence, Brier, prevalence, và bootstrap theo sản phẩm cho chênh lệch ghép cặp. Các mốc có thể trùng sản phẩm. So sánh các mốc là mô tả, không tính như ba lần độc lập.
+- Đo tổng ARFF ghi/đọc, fit, score và chi phí khai phá/tạo đặc trưng khi có. Tách thời gian warm-up fold 1, báo median/p95 các fold còn lại, ghi môi trường và chế độ từng instance so với batch. Tách thời gian tiền xử lý thô và chi phí xây dựng đặc trưng văn bản.
+- Phân rã theo low_count 0, 1, 2, 3, 4+, báo điểm, số ca và recall, dùng seed cố định để lấy ca FP/FN. Đối chiếu phân bố lịch sử, thời gian đến kết quả và prevalence theo năm. Báo tầm quan trọng mô hình cây như mô tả, không diễn giải nhân quả.
+
+### 0.4. Nghiệm thu
+
+Chạy unit test biên 10/15, kiểm tra thay đổi tương lai không làm đổi đặc trưng mới, kiểm thử JVM 17, đối chiếu mô hình và tập đầu vào bằng checksum, tái xác thực các dự báo và chạy gói nhẹ được giải nén trong tiến trình mới. Báo cáo tiếng Anh giữ 7 mục của template, bổ sung mẫu dữ liệu, ARFF, mẫu chuỗi, kết quả đo, hướng dẫn và giới hạn. Công việc nhóm cần bằng chứng hoặc xác nhận thành viên. Chỉ công bố thí nghiệm có artifact đã chạy. Đối chiếu P1–P16 và B.1–B.7 sau khi chạy.
+
+**Căn cứ phương pháp.** [PrefixSpan, Pei và cộng sự (IEEE)](https://doi.org/10.1109/TKDE.2004.77) · [PR trên dữ liệu mất cân bằng, Saito và Rehmsmeier (PLOS)](https://doi.org/10.1371/journal.pone.0118432) · [Hiệu chỉnh sai số CV, Nadeau và Bengio (Machine Learning)](https://doi.org/10.1023/A:1024068626366) · [Hiệu chuẩn xác suất, tài liệu scikit-learn](https://scikit-learn.org/stable/modules/calibration.html).
+
 Pipeline này là đặc tả để viết source code, chạy thí nghiệm và bàn giao final project IT160IU. Một mẫu là một nhóm sản phẩm `parent_asin` trong danh mục `Appliances`. Chương trình quan sát 10 đánh giá hợp lệ đầu tiên và ước lượng khả năng có ít nhất 2 đánh giá 1–2 sao trong 5 lượt tiếp theo. Kết quả chính đến từ cùng 10 fold cho J48, CatBoost, XGBoost và các cấu hình dùng PrefixSpan. [Đề bài](<Project Assignment.2026.pdf>) · [Mẫu báo cáo](<Data Mining Project Report template.pdf>) · [Proposal đã rà soát](Proposal.md)
 
 ## 1. Thứ tự thực hiện và chuẩn nghiệm thu

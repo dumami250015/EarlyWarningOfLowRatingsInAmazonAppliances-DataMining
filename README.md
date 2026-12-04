@@ -1,312 +1,294 @@
 # Early Warning of Low Ratings in Amazon Appliances
 
-Final project for **IT160IU – Data Mining**, Fall 2026.
+**IT160IU – Data Mining · Fall 2026**
 
-Given the first **10 valid reviews** of an Amazon Appliances parent product, the project estimates whether **at least 2 of its next 5 reviews will give it 1 or 2 stars**. It compares a Weka J48 decision tree with CatBoost and XGBoost, then measures what changes when the boosting models receive sequential patterns mined from the same review history.
+This project scores an Amazon Appliances parent product after its first **10 valid reviews**. The prediction is whether **at least two of reviews 11–15 will give it one or two stars**. Products are ranked by risk so a reviewer can decide which cases to inspect under a limited review budget.
 
-In the primary experiment, CatBoost achieved **0.5070 Average Precision (AP)** versus **0.3818** for J48 on the same 17,868 products and 10 test folds. CatBoost + PrefixSpan reached **0.5074**, the highest mean AP in the fixed-configuration comparison. The gain from adding sequence features was small relative to the variation across folds.
+On the original ten test folds, CatBoost improved from **0.5070 Average Precision (AP)** with six base features to **0.5267 AP** with the full revised feature set. A separate nested-tuning run reached **0.5294 AP**. The strongest incremental evidence came from historical review text. The repeat-based intervals for the added sequence features included zero.
 
-[Read the report](report.pdf)
+[Research report](report.pdf) · [Quick start](#quick-start) · [Results](#results) · [Technical instructions](code/README.md)
 
 ## Table of contents
 
-- [Prediction task](#prediction-task)
-  - [Worked example](#worked-example)
-- [Dataset and preprocessing](#dataset-and-preprocessing)
-  - [Prepared product schema](#prepared-product-schema)
-- [Methodology](#methodology)
-  - [Six base features](#six-base-features)
-  - [Sequence features with PrefixSpan](#sequence-features-with-prefixspan)
-  - [Model comparisons](#model-comparisons)
-  - [Evaluation and metrics](#evaluation-and-metrics)
-- [Experimental results](#experimental-results)
-  - [Primary experiment with fixed settings](#primary-experiment-with-fixed-settings)
-  - [Additional experiments](#additional-experiments)
-  - [Scope and limitations](#scope-and-limitations)
-- [Quick start on Windows](#quick-start-on-windows)
-  - [1. Create the Python environment](#1-create-the-python-environment)
-  - [2. Predict with a saved model](#2-predict-with-a-saved-model)
-  - [3. Evaluate a single real fold](#3-evaluate-a-single-real-fold)
+- [Prediction task and dataset](#prediction-task-and-dataset)
+  - [How one training example is formed](#how-one-training-example-is-formed)
+  - [Cleaning and prepared data](#cleaning-and-prepared-data)
+- [Pipeline and evaluation design](#pipeline-and-evaluation-design)
+  - [What the revised model sees](#what-the-revised-model-sees)
+  - [How the comparisons are run](#how-the-comparisons-are-run)
+- [Results](#results)
+  - [Ranking performance](#ranking-performance)
+  - [Alert policies and review budgets](#alert-policies-and-review-budgets)
+  - [Time-based validation and limitations](#time-based-validation-and-limitations)
+- [Quick start](#quick-start)
+  - [Set up the environment](#set-up-the-environment)
+  - [Score one product with the revised model](#score-one-product-with-the-revised-model)
+  - [Use a saved baseline or run one fold](#use-a-saved-baseline-or-run-one-fold)
 - [Reproduce the experiments](#reproduce-the-experiments)
-  - [Run all ten folds and train final models](#run-all-ten-folds-and-train-final-models)
-  - [Rebuild the product dataset from raw reviews](#rebuild-the-product-dataset-from-raw-reviews)
-  - [Evaluate your own train and test files](#evaluate-your-own-train-and-test-files)
-  - [Run the additional experiments](#run-the-additional-experiments)
-  - [Run tests and regenerate the PDF](#run-tests-and-regenerate-the-pdf)
-  - [Troubleshooting](#troubleshooting)
-- [Repository layout and experiment artifacts](#repository-layout-and-experiment-artifacts)
-- [Team](#team)
+  - [Prepare the revision workspace](#prepare-the-revision-workspace)
+  - [Run the comparisons and build a model](#run-the-comparisons-and-build-a-model)
+  - [Evaluate an explicit train and test split](#evaluate-an-explicit-train-and-test-split)
+  - [Regenerate the report and verify the package](#regenerate-the-report-and-verify-the-package)
+- [Repository guide](#repository-guide)
+- [Authors](#authors)
 
-## Prediction task
+## Prediction task and dataset
 
-The unit of analysis is a **parent product**, identified by `parent_asin`. Multiple product variants can belong to the same parent. Each eligible parent contributes one labeled sample.
+### How one training example is formed
 
-| Reviews | Role |
+A `parent_asin` identifies a parent product and may group multiple variants. Each eligible parent contributes one example. Sort its valid reviews chronologically, then form the following two windows.
+
+| Window | What it supplies |
 | --- | --- |
-| **1–10** | Observed history. These ratings and timestamps are available when the model produces its score, immediately after the tenth valid review. |
-| **11–15** | Outcome window. A product receives label `RISK` if two or more of these reviews give it 1–2 stars. Otherwise, it receives label `NORMAL`. |
+| **Reviews 1–10** | The observed history. The model uses the scores, timestamps and supported review fields available at the decision point after review 10. |
+| **Reviews 11–15** | The supervised outcome. Count how many of these five ratings are 1 or 2 stars. The label is `RISK` if the count is at least two and `NORMAL` otherwise. |
 
-### Worked example
+For example, an observed history of `[5, 5, 4, 5, 3, 5, 4, 2, 5, 1]` gives a mean of `3.9` and a low-rating share of `0.2`. If the next five ratings turn out to be `[4, 2, 5, 1, 4]`, there are two low ratings and the actual outcome is `RISK`. Only the first window is provided when scoring a product.
 
-| Step | Example |
-| --- | --- |
-| History available to the model | `[5, 5, 4, 5, 3, 5, 4, 2, 5, 1]` |
-| Features computed from the history | Mean rating `3.9`, low-rating share `0.2`, three-star share `0.1`, high-rating share `0.7`, last rating `1`, and a review span calculated from the timestamps. |
-| Outcome observed later | `[4, 2, 5, 1, 4]` contains two low ratings, so the true label is `RISK`. These five ratings are used only to establish the label during dataset preparation. |
+### Cleaning and prepared data
 
-For live inference, a product needs the ten historical reviews. For supervised training or evaluation, the five later reviews must also be available so the actual outcome can be determined.
+The source is the Appliances category of Amazon Reviews 2023. The download script pins a data revision and checks both the byte count and SHA-256. The raw file is **929,451,412 bytes** (about **886.39 MiB**) and is downloaded separately. [Dataset documentation](https://amazon-reviews-2023.github.io/) · [Source manifest](code/data/prepared/source_manifest.json)
 
-## Dataset and preprocessing
+1. Stream the JSONL and validate the parent, variant and reviewer IDs, rating and timestamp.
+2. Deduplicate scans of the same event using the combination of parent ID, timestamp, variant ID, reviewer ID and rating.
+3. Group by parent and preserve chronological order. Exclude products with fewer than 15 valid reviews and histories with ambiguous ordering in the first 15 reviews or at the review 15/16 boundary.
+4. Reconcile the revised extraction against the locked product cohort before adding context and text. Store alternate outcomes separately from model inputs.
 
-The source is the **Appliances** category of **Amazon Reviews 2023**, published by the McAuley Lab. The download script pins a specific dataset revision and verifies both the byte count and SHA-256 checksum. The raw file is **929,451,412 bytes** (about **886.39 MiB**) and is downloaded separately when rebuilding the prepared dataset. [Dataset paper](https://arxiv.org/abs/2403.03952) · [Source manifest](code/data/prepared/source_manifest.json)
-
-1. **Validate reviews.** Stream the JSONL source and validate product IDs, reviewer ID, star rating and millisecond timestamp. Review text, images, helpful votes and verified-purchase status are excluded from the feature set.
-2. **Remove duplicate events.** SQLite deduplicates rows with the same combination of parent product ID, timestamp, variant ID, reviewer ID and rating.
-3. **Order reviews by parent product.** Sort valid reviews chronologically within each parent. Exclude products with fewer than 15 reviews, timestamp ties within the first 15 reviews, or an equal timestamp between reviews 15 and 16 that makes the outcome-window boundary ambiguous.
-4. **Export a labeled product table.** Store the first ten ratings and timestamps, the low-rating count in the next five reviews, and the label. Store the timestamps of reviews 10 and 15 in a separate file for the calendar-based experiment.
-
-| Processing stage | Count |
+| Data checkpoint | Count |
 | --- | ---: |
 | Raw review rows | 2,128,605 |
-| Duplicate review rows removed | 22,657 |
-| Valid, deduplicated reviews | 2,105,948 |
+| Duplicate events removed | 22,657 |
+| Valid reviews after deduplication | 2,105,948 |
 | Parent products with valid reviews | 94,319 |
-| Parent products excluded for insufficient reviews | 76,439 |
-| Parent products excluded for ambiguous review order | 12 |
+| Parents excluded for fewer than 15 valid reviews | 76,439 |
+| Parents excluded for ambiguous order | 12 |
 | **Eligible parent products** | **17,868** |
-| `NORMAL` products | 14,502 (81.16%) |
-| `RISK` products | 3,366 (18.84%) |
+| `NORMAL` | 14,502 (81.16%) |
+| `RISK` | 3,366 (18.84%) |
 
-The repository includes [the prepared product table](code/data/prepared/products.csv.gz), [the preprocessing audit](code/data/prepared/data_profile.json), and [the review dates used for calendar splitting](code/data/prepared/product_dates.csv). The prepared table is the input to evaluation and training, so the raw download is optional for those workflows.
+The [prepared product table](code/data/prepared/products.csv.gz) has five columns. `history_ratings` and `history_timestamps_ms` are JSON arrays with ten aligned values. `parent_asin` identifies the product and its fold. `future_low_count` and `label` record the supervised outcome. [Data profile](code/data/prepared/data_profile.json) · [Review 10 and 15 timestamps](code/data/prepared/product_dates.csv)
 
-![Distribution of NORMAL and RISK labels among eligible products](code/data/prepared/label_distribution.png)
+![Review distributions, timing and eligible-product risk by year](code/runs/revision_diagnostics/eda.png)
 
-### Prepared product schema
+## Pipeline and evaluation design
 
-| Column | Meaning |
+### What the revised model sees
+
+| Feature group | Information available after review 10 |
 | --- | --- |
-| `parent_asin` | Unique, nonblank parent-product ID. |
-| `history_ratings` | JSON array of the ten historical ratings in chronological order. |
-| `history_timestamps_ms` | JSON array of ten strictly increasing Unix timestamps in milliseconds, aligned with the ratings. |
-| `future_low_count` | Number of 1–2-star ratings in reviews 11–15, from 0 to 5. |
-| `label` | `NORMAL` or `RISK`, derived from `future_low_count`. |
+| **Base** | Mean stars, shares of low (1–2), middle (3) and high (4–5) ratings, last rating, and elapsed days from the first to the tenth review. |
+| **History** | Adds dispersion, number of one-star reviews, recent averages and low-rating counts, rating trend, time since the last low rating in review positions, longest low-rating streak, and summaries of review gaps. |
+| **Context** | Adds variant concentration, number of distinct reviewers, verified purchase shares and review text length summaries. Variant and reviewer IDs are used to compute aggregates. They are excluded as direct predictors. |
+| **Text** | Joins observed titles and review bodies. A stateless hash maps unigrams and bigrams to 65,536 columns. TF-IDF weights and logistic coefficients are learned on training subsets. The resulting out-of-fold score becomes one feature for CatBoost. |
+| **Constrained sequences** | Searches for contiguous patterns of length two or three within the last five observed reviews. A token combines the exact rating and an incoming short (≤7 days) or long gap. Training patterns with at least 1% support are ranked by mutual information, retaining up to 12. The model receives match counts and the last matched position. |
 
-The evaluation CLI accepts the same schema from either `.csv` or `.csv.gz` files. During model fitting, the two history columns supply the features, the label supplies the target, and the product ID identifies the row and its fold. [Product file validation](code/data_io.py)
+The comparison builds from base to history to context, then tests text and constrained sequences separately on top of context. The **full** model combines both additions.
 
-## Methodology
+For example, `1L 1S` means two consecutive one-star reviews in the final five observed reviews, with a long gap before the first and a short gap before the second. In the fold-1 training vocabulary, this pattern has about **1.6% support**, a **66.9% RISK rate** and **3.55× lift**. Support measures how often a pattern appears. Lift compares the risk rate among products with the pattern to the training prevalence. A pattern can have high lift and still add little ranking signal if other features already describe similar histories. [Fold-wise pattern statistics](code/runs/revision_cv/patterns.csv)
 
-### Six base features
+The original PrefixSpan comparison remains available. It uses low/middle/high symbols, length-two and length-three subsequences with gaps, 5% minimum support, and presence flags. The revised method’s contiguous, time-aware representation is evaluated separately. Both mine patterns on training products.
 
-| Feature | Calculation from reviews 1–10 |
-| --- | --- |
-| `mean_rating` | Sum the ten ratings and divide by ten. |
-| `low_ratio` | Count 1–2-star ratings and divide by ten. |
-| `neutral_ratio` | Count 3-star ratings and divide by ten. |
-| `high_ratio` | Count 4–5-star ratings and divide by ten. |
-| `last_rating` | Take the rating at position 10. |
-| `span_days` | Subtract the first timestamp from the tenth and convert milliseconds to days. |
+Helpful-vote totals lack a reliable as-of timestamp. Realized lifetime review counts and average scores summarize future information, and the available catalog metadata is an unversioned snapshot. These fields are excluded so the prediction can be interpreted at review 10. Historical text and verified flags are assumed to reflect what was observable with each review. [Revision feature code](code/revision_features.py) · [Original PrefixSpan code](code/prefixspan.py)
 
-The rating shares describe the composition of the history, while `last_rating` captures the most recent rating and `span_days` describes how quickly the first ten reviews accumulated. [Feature implementation](code/features.py)
+### How the comparisons are run
 
-### Sequence features with PrefixSpan
+- **Original reference.** The archived 10-fold split uses stratified parent-product folds with seed 42. J48, CatBoost, XGBoost and the two PrefixSpan variants share the folds. The expanded Weka screen runs eight configurations on the same ARFF folds. Simple scores, Beta–Binomial and Python logistic regression provide additional reference points. [Original split](code/runs/experiment_01/folds.csv) · [Weka results](code/runs/revision_weka/summary.csv)
+- **Revised feature comparison.** The six fixed CatBoost configurations reuse the original 10 folds, then repeat on two new stratified partitions with seeds 43 and 44. Within a run, configuration pairs see the same test products. Reported repeat-based differences use corrected 95% intervals and Holm-adjusted p-values. The tuning experiment is reported separately on the original outer folds. [Run metadata](code/runs/revision_cv/run_info.json) · [Inner search](code/runs/revision_cv/inner_search.csv)
+- **Training boundaries.** Sequence selection uses only the current training partition. For text stacking, each training row receives a text score from a model that did not fit that row. The text model refitted on the current training partition scores the held-out rows. Calibration and operating thresholds use inner out-of-fold predictions, leaving the outer test fold for evaluation.
+- **Supplementary experiments.** The archive includes alternative outcome definitions, three forward calendar splits, and the earlier MLP and Conv1D comparison on matched review-history inputs. Conv1D reached **0.5136 AP** in that separate comparison. The revised inference bundle uses CatBoost. [Alternative outcomes](code/runs/revision_cv/alternate_outcomes.csv) · [Neural comparison](code/runs/neural_comparison/summary.csv)
 
-1. **Encode the history.** Convert 1–2 stars to `L`, 3 stars to `M`, and 4–5 stars to `H`. The worked example becomes `H H H H M H H L H L`.
-2. **Mine frequent ordered subsequences.** Extend each candidate prefix through the suffixes of sequences that contain it. Keep patterns of length two or three that appear in at least **5% of training products**. Each product contributes at most one count to a pattern's support, even if it contains multiple matches.
-3. **Turn patterns into binary features.** A pattern column is `1` if its symbols occur in order in the history and `0` otherwise. Gaps are allowed. For example, `H–L–L` matches positions 7, 8 and 10 of the worked example.
-4. **Reuse the training vocabulary for evaluation.** Each outer fold mines its vocabulary on the training products. That same vocabulary and column order are used for the held-out products. The primary run retained 32 patterns per fold. The inference artifacts include a separate vocabulary fitted during final training on the full prepared dataset. [PrefixSpan implementation](code/prefixspan.py) · [Example fold vocabulary](code/runs/experiment_01/fold_01/patterns.json)
+## Results
 
-### Model comparisons
+### Ranking performance
 
-| Configuration | CLI ID | Inputs |
-| --- | --- | --- |
-| Weka J48 | `j48` | Six base features. |
-| CatBoost | `catboost` | Six base features. |
-| CatBoost + PrefixSpan | `catboost_prefixspan` | Base features plus binary sequence features. |
-| XGBoost | `xgboost` | Six base features. |
-| XGBoost + PrefixSpan | `xgboost_prefixspan` | Base features plus binary sequence features. |
+**Average Precision (AP)** summarizes how well the scores rank `RISK` products above `NORMAL` products. The constant-score reference is about **0.1884**, the prevalence of `RISK`. By comparison, an always-`NORMAL` classifier achieves **81.16% accuracy** with zero `RISK` recall.
 
-The J48 baseline runs through Weka in a JVM. Python handles the data pipeline, automation and metric calculation. For the primary comparison, both boosting families use CPU training with **300 iterations or trees**, **maximum depth 4** and **learning rate 0.05**. Within each family, the fixed settings are shared between the base and sequence versions so their paired differences measure the effect of adding the sequence columns under those settings. [Experiment configuration](code/config.appliances.json)
+The values below are mean AP on the original ten outer folds. The revised **fixed** configurations use shared settings to isolate the effects of inputs. The tuned row uses a separate inner model-selection procedure.
 
-### Evaluation and metrics
+| Model or feature set | Mean AP |
+| --- | ---: |
+| Weka J48 | 0.3818 |
+| Weka Logistic (strongest in the Weka screen) | 0.5114 |
+| CatBoost base | 0.5070 |
+| CatBoost + history | 0.5069 |
+| CatBoost + history and context | 0.5128 |
+| CatBoost + context and constrained sequences | 0.5133 |
+| CatBoost + context and text | 0.5269 |
+| CatBoost full (context, text and constrained sequences) | 0.5267 |
+| CatBoost full, separate nested tuning | 0.5294 |
 
-The primary run uses **stratified 10-fold cross-validation** at the parent-product level with seed **42**. The stored fold file gives every configuration the same test products. Every eligible product receives one held-out prediction per configuration, yielding **89,340 predictions** across five configurations. [Fold assignments](code/runs/experiment_01/folds.csv) · [Prediction audit](code/runs/verification.json)
+[Weka screen](code/runs/revision_weka/summary.csv) · [Revision summary](code/runs/revision_cv/summary.csv) · [Original five configurations](code/runs/experiment_01/summary.csv)
 
-| Metric | What it tells you |
-| --- | --- |
-| Average Precision (AP) | How well the scores rank `RISK` products ahead of `NORMAL` products across thresholds. It is the primary metric because `RISK` is the minority class. |
-| Accuracy | Fraction of all products classified correctly at the fixed threshold. |
-| Macro-F1 | Mean of the two class-specific F1 scores, giving each class equal weight. |
-| `RISK` precision | Fraction of emitted risk alerts that are truly `RISK`. |
-| `RISK` recall | Fraction of actual `RISK` products that trigger a risk alert. |
+| Paired comparison across 30 splits | Mean change in AP | Corrected 95% CI |
+| --- | ---: | ---: |
+| Context vs. history | +0.0064 | [+0.0019, +0.0108] |
+| Context + text vs. context | +0.0137 | [+0.0092, +0.0182] |
+| Context + sequences vs. context | −0.00002 | [−0.0030, +0.0030] |
+| Full vs. context + text | +0.0003 | [−0.0025, +0.0031] |
+| Full vs. base | +0.0196 | [+0.0118, +0.0274] |
 
-All threshold-based metrics use `p_risk >= 0.5` to emit a `RISK` label. An all-`NORMAL` classifier would already achieve **81.16% accuracy** and **0% `RISK` recall**. For AP, a tied-score ranking has a reference value near the `RISK` prevalence of **0.1884**.
+Weka Logistic’s result puts the gap between CatBoost and J48 in context. Likewise, the small positive differences for the original PrefixSpan variants remain uncertain across repeats. The corrected intervals concern the paired changes in this dataset and do not establish equivalence when they include zero. [Revised contrasts](code/runs/revision_cv/paired_intervals.csv) · [Original PrefixSpan contrasts](code/runs/revision_legacy/paired_intervals.csv)
 
-## Experimental results
+### Alert policies and review budgets
 
-### Primary experiment with fixed settings
+AP describes ranking. A threshold determines how many scores become alerts. The following fold means use the same fixed full model. For the learned policies, sigmoid calibration and thresholds are estimated from training predictions within each fold. The cost policy treats a missed risk as three times as costly as a false alert.
 
-AP is the mean ± standard deviation of the 10 fold-level AP scores. The other metrics are fold means.
-
-| Model | `RISK` AP ↑ | Accuracy | Macro-F1 | `RISK` precision | `RISK` recall |
+| Policy | Mean threshold | Products flagged | RISK precision | RISK recall | RISK F1 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Weka J48 | 0.3818 ± 0.0351 | 83.40% | 0.6213 | 68.28% | 22.49% |
-| CatBoost | 0.5070 ± 0.0323 | 83.47% | 0.6261 | 67.81% | 23.32% |
-| CatBoost + PrefixSpan | **0.5074 ± 0.0321** | 83.61% | 0.6303 | 68.60% | 23.92% |
-| XGBoost | 0.5041 ± 0.0325 | 83.36% | 0.6252 | 66.61% | 23.38% |
-| XGBoost + PrefixSpan | 0.5049 ± 0.0333 | 83.61% | **0.6321** | 68.23% | **24.30%** |
+| Raw score at 0.5 | 0.5000 | 7.75% | 66.41% | 27.36% | 0.3874 |
+| Calibrated score at 0.5 | 0.5000 | 7.11% | 68.00% | 25.67% | 0.3725 |
+| Calibrated score, F2 policy | 0.1243 | 49.37% | 30.50% | 79.83% | 0.4412 |
+| Calibrated score, cost policy | 0.2480 | 22.64% | 45.98% | 55.08% | 0.5004 |
 
-- **CatBoost outperformed J48 on the same inputs.** Using the same six features, CatBoost improved mean AP by **0.1252** and achieved higher AP on all 10 test folds.
-- **Adding PrefixSpan gave small AP gains.** The mean paired gains were **0.0003** for CatBoost and **0.0008** for XGBoost, computed from unrounded scores. PrefixSpan improved AP on five of ten CatBoost folds and seven of ten XGBoost folds.
-- **The alert threshold determines how many cases are caught.** At `0.5`, CatBoost + PrefixSpan produced **805 true alerts** and **367 false alerts** while missing **2,561** of the **3,366** actual `RISK` cases. For an alerting use case, select a threshold on development data according to the cost of missed cases and false alerts.
+F2 weights recall more than precision. The cost policy flags fewer products in this evaluation and reduces the specified cost per product from **0.4365** at the raw 0.5 threshold to **0.3765**. If reviewers can inspect only the top **5%** of products, the fixed full model’s mean **precision is 75.00%** and its **recall is 20.05%**. The fold thresholds above are descriptive means. The final inference bundle stores thresholds fitted for the saved model. [Fold metrics](code/runs/revision_cv/metrics.csv) · [Saved thresholds](code/models_revised/metadata.json)
 
-[Aggregate metrics and confusion counts](code/runs/experiment_01/summary.csv) · [Paired fold differences](code/runs/experiment_01/paired_deltas.csv)
+![Precision–recall, reliability and cumulative gain for the held-out predictions](code/runs/revision_diagnostics/evaluation.png)
 
-### Additional experiments
+### Time-based validation and limitations
 
-| Experiment | Design and result |
-| --- | --- |
-| Nested hyperparameter search | Retains the primary outer test folds. Each boosting family evaluates nine configurations on three inner training/validation folds using the base features. The winning settings are shared between its base and PrefixSpan versions. The best tuned mean AP is **0.5095** for CatBoost. [Scores](code/runs/experiment_tuned/summary.csv) · [Selected parameters](code/runs/experiment_tuned/selected_params_by_fold.json) |
-| Calendar holdout | Uses **January 1, 2021 UTC** as the cutoff. The training set contains **11,430** products that reached review 15 before it. The test set contains **4,861** products that reached review 10 on or after it. The **1,577** crossing samples are excluded. CatBoost + PrefixSpan reaches **0.5538 AP** on this test set, where `RISK` prevalence is **23.68%**. [Split counts](code/runs/calendar_2021/temporal_info.json) · [Scores](code/runs/calendar_2021/summary.csv) |
-| Neural and matched-input comparison | Gives Conv1D, MLP, CatBoost and XGBoost the same historical information, including rating positions, time gaps and base features. Conv1D reaches **0.5136 mean AP**, compared with **0.5108** for CatBoost and **0.5103** for MLP in the matched-input comparison. [Scores](code/runs/neural_comparison/summary.csv) |
+The calendar runs train on products whose 15th review occurred before the cutoff and test on products whose 10th review occurred on or after it. Products spanning that boundary are excluded.
 
-### Scope and limitations
+| Cutoff (UTC) | Test products | RISK prevalence | Base AP | Full AP |
+| --- | ---: | ---: | ---: | ---: |
+| 2019-01-01 | 10,160 | 21.79% | 0.5075 | 0.5181 |
+| 2020-01-01 | 7,565 | 23.53% | 0.5318 | 0.5400 |
+| 2021-01-01 | 4,861 | 23.68% | 0.5516 | 0.5593 |
 
-- The outcome measures **future review ratings**. The experiment does not establish the causes of low ratings or verify product defects.
-- Labeled evaluation requires 15 valid reviews within the dataset's observation period. Products with just 10–14 reviews can be scored, but their full outcome window is unobserved and they are excluded from the evaluation cohort.
-- Product-level cross-validation can mix calendar periods across folds. The calendar holdout provides a separate time-based check, and its different class prevalence changes the AP reference level.
-- The experiments use one product category. Results for other categories or collection periods require further evaluation.
+The paired bootstrap interval is positive at the 2019 cutoff and includes zero at the two later cutoffs. Test prevalence varies, so the archive also reports normalized AP, AP lift, Brier score and log loss. [Calendar scores](code/runs/revision_calendar/calendar_metrics.csv) · [Split counts and intervals](code/runs/revision_calendar/calendar_splits.csv)
 
-## Quick start on Windows
+- Performance was measured in a single category and only for products with fully observed outcomes. **5,474** other products had 10–14 valid reviews. Their scores were analyzed without using them to estimate accuracy. [Cohort comparison](code/runs/revision_diagnostics/unlabeled_shift.csv)
+- The label measures future **ratings**, which may reflect many causes. The median time from review 10 to review 15 was about **115 days**, and the 90th percentile was about **456 days**. The prediction horizon therefore varies in calendar time. [Outcome delays](code/runs/revision_diagnostics/outcome_delay_quartiles.csv)
+- Product-level folds can mix calendar periods. The forward holdouts provide a separate check on temporal validity. Their cohorts can overlap, so the three cutoffs are descriptive rather than independent replications.
 
-These steps run a saved model and then check one real test fold. Both use files already included in the repository.
+## Quick start
 
-### 1. Create the Python environment
+The saved model and the original one-fold check use files included with the project. The raw download is needed to rebuild the revised training features.
 
-Use **64-bit Python 3.11** and a **64-bit JDK** for Weka J48. The primary experiment ran with Python 3.11.0, Java 25.0.4.1 and Weka 3.9.7. Git is required for the clone command. The following commands use PowerShell.
+### Set up the environment
+
+Use **Python 3.11 64-bit** and a **64-bit JDK** for the Weka commands. The revised package was verified on Windows with Python **3.11.0**, Java **17.0.4.1** and Weka **3.9.7**. Set `JAVA_HOME` to your JDK installation when the runtime cannot locate it.
+
+Open PowerShell in the project directory, or the extracted submission directory containing `report.pdf` and `code/`. All command examples below run from `code`.
 
 ```powershell
-git clone https://github.com/dumami250015/EarlyWarningOfLowRatingsInAmazonAppliances-DataMining.git
-Set-Location .\EarlyWarningOfLowRatingsInAmazonAppliances-DataMining\code
-
+Set-Location .\code
 py -3.11 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-& .\.venv\Scripts\python.exe -m pip check
-& .\.venv\Scripts\python.exe smoke_weka.py
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python -m pip install -r requirements.txt
+& $python -m pip check
+& $python smoke_weka.py
+& $python -m unittest discover -s tests -v
 ```
 
-`pip check` checks for incompatible or missing installed dependencies. The Weka smoke test checks that Python can start the JVM and fit a small J48 model. All commands below assume the current directory is `code`, unless specified otherwise. The launcher uses `code/.venv` and resolves user-supplied paths relative to the current directory.
+On macOS or Linux, the corresponding launch pattern is `python3.11 -m venv .venv`, then `.venv/bin/python`. Invoke `.venv/bin/python main.py` in place of `run.cmd`. The verified clean-package run used Windows, and the optional [neural requirements file](code/requirements-neural.txt) points to a Windows x64 CPU wheel.
 
-### 2. Predict with a saved model
+### Score one product with the revised model
 
 ```powershell
-.\run.cmd predict --model catboost_prefixspan --model-dir models --input data\demo_history.json
+& $python revision_model.py predict --bundle models_revised --input data\revision_demo.json --policy f2
 ```
 
-The [demo input](code/data/demo_history.json) contains exactly three keys. `parent_asin` identifies the product. `history_ratings` and `history_timestamps_ms` hold the ten chronological ratings and their corresponding timestamps. To score another product, supply a JSON file with the same structure and use its path with `--input`.
-
-The demo returns JSON like the following, with the score rounded here for readability.
+The input is a [JSON array of exactly ten reviews](code/data/revision_demo.json) for one parent product, sorted by strictly increasing timestamp. Every review needs `parent_asin`, `asin`, `user_id`, a numeric star `rating` and a Unix `timestamp` in milliseconds. `title`, `text` and `verified_purchase` are optional. The command emits one JSON result.
 
 ```json
 {
   "parent_asin": "DEMO-A",
-  "model": "catboost_prefixspan",
-  "p_risk": 0.3015,
-  "threshold": 0.5,
-  "predicted_label": "NORMAL"
+  "model": "cat_full",
+  "raw_score": 0.2777,
+  "p_risk": 0.2735,
+  "policy": "f2",
+  "threshold": 0.1237,
+  "predicted_label": "RISK"
 }
 ```
 
-The model score is below the saved threshold, so the command emits `NORMAL`. To use a different saved configuration, change `--model` to one of the five IDs in the [model table](#model-comparisons). Keep the entire [model directory](code/models/) together when moving it. The loader checks the model file's checksum and uses the saved threshold, feature order and sequence vocabulary.
+The demo values are rounded here. `raw_score` is the CatBoost output and `p_risk` is the calibrated score. The label is `RISK` when `p_risk` meets or exceeds the selected threshold. Available policies are `half`, `f2` and `cost`, with `f2` as the default. This bundle is the refitted **fixed full model**. The nested-tuning result is an evaluation artifact.
 
-### 3. Evaluate a single real fold
+Keep [`models_revised/`](code/models_revised/) together, including `CATBOOST_REVISED.cbm`, `REVIEW_TFIDF_LOGISTIC.joblib` and `metadata.json`. The loader verifies the artifact checksums. Load joblib artifacts from a trusted project build. [Clean-package prediction](code/runs/revision_package_verification.json)
+
+### Use a saved baseline or run one fold
+
+The original launcher accepts the simpler [history-only JSON](code/data/demo_history.json) for `predict` and uses the [`models/`](code/models/) directory. Its supported IDs are `j48`, `catboost`, `catboost_prefixspan`, `xgboost` and `xgboost_prefixspan`.
 
 ```powershell
+.\run.cmd predict --model catboost_prefixspan --model-dir models --input data\demo_history.json
 .\run.cmd evaluate --products data\prepared\products.csv.gz --config config.appliances.json --folds-file runs\experiment_01\folds.csv --fold 1 --out runs\quickcheck
 ```
 
-This fits all five configurations with **16,081 training products** and scores the same **1,787 test products** for each. Look in `runs\quickcheck\summary.csv` for one metric row per configuration and in `runs\quickcheck\predictions.csv` for the held-out scores. For any command with `--out`, use a fresh output path. For example, use `runs\quickcheck_02` the next time.
+The one-fold check fits the original five configurations on **16,081** products and scores the same **1,787** products for each. Inspect `runs\quickcheck\summary.csv` and `runs\quickcheck\predictions.csv`. Use a fresh `--out` path for each run, such as `runs\quickcheck_02` on a second attempt.
 
 ## Reproduce the experiments
 
-### Run all ten folds and train final models
+### Prepare the revision workspace
 
 ```powershell
-.\run.cmd evaluate --products data\prepared\products.csv.gz --config config.appliances.json --folds-file runs\experiment_01\folds.csv --out runs\reproduced
-.\run.cmd train --products data\prepared\products.csv.gz --evaluation-run runs\reproduced --out models_rebuilt
+& $python fetch_data.py
+& $python revision_data.py --out data\revision_workspace
 ```
 
-The first command repeats the fixed comparison with the archived fold assignments. Compare `runs\reproduced\summary.csv` to the [primary summary](code/runs/experiment_01/summary.csv). The second command uses the completed evaluation run to configure a final fit on the **full** labeled dataset and saves the binaries and metadata to `models_rebuilt`. Use `--model-dir models_rebuilt` with `predict` to load them. The held-out evaluation scores come from the fold-specific models, before this final fit.
+The first command downloads the pinned JSONL or verifies the copy already on disk. The second re-extracts the additional training signals from the raw data and checks their alignment with the archived [prepared product table](code/data/prepared/products.csv.gz). It produces the history and context table, temporary review-text data, diagnostic outcomes and unlabeled cohort records. This workspace is ignored by Git and excluded from the submission archive.
 
-### Rebuild the product dataset from raw reviews
+If `data\revision_workspace` already exists, it can be reused. To rebuild it separately, choose a fresh directory and pass that path with `--workspace` to the revision experiment, diagnostics and training commands.
+
+### Run the comparisons and build a model
 
 ```powershell
-& .\.venv\Scripts\python.exe fetch_data.py
-$source = (Get-Content data\prepared\source_manifest.json -Raw | ConvertFrom-Json).source_url
-.\run.cmd prepare --raw data\raw\Appliances.jsonl --config config.appliances.json --source-url $source --out data\rebuilt
+& $python revision_weka.py --out runs\revision_weka_rebuilt
+& $python revision_weka.py --export-best runs\revision_weka_rebuilt --out models_weka_rebuilt
+& $python revision_legacy_repeat.py --out runs\revision_legacy_rebuilt
+& $python revision_experiment.py --repeats 3 --out runs\revision_cv_rebuilt
+& $python revision_diagnostics.py calendar --out runs\revision_calendar_rebuilt
+& $python revision_diagnostics.py diagnostics --run runs\revision_cv_rebuilt --out runs\revision_diagnostics_rebuilt
+& $python revision_model.py train --run runs\revision_cv_rebuilt --out models_revised_rebuilt
 ```
 
-`fetch_data.py` downloads and verifies the pinned raw file, or verifies the existing file if it is already present. The preparation command writes `products.csv.gz`, the review timestamps, cohort statistics, plots and source metadata to `data\rebuilt`. To evaluate the rebuilt dataset, use `data\rebuilt\products.csv.gz` in place of the archived input. Keep its accompanying manifest in the same directory.
+- The Weka screen and the original sequence repeats can run with the archived data alone. The Weka export is selected descriptively from the screen. The archived result is [`WEKA_LOGISTIC.model`](code/models_weka/WEKA_LOGISTIC.model), separate from the five `run.cmd` inference IDs.
+- For a quicker check after building the workspace, run `revision_experiment.py` with `--fold 1 --repeats 1 --out runs/revision_smoke`. Use a complete evaluation for diagnostics and refitting the revised bundle.
+- For a smaller integration check after building the workspace, run `revision_experiment.py --fold 1 --repeats 1 --out runs/revision_smoke`. Full diagnostics and refitting use a complete run, which includes one held-out prediction per product for each first-repeat model.
+- The final training command needs the extracted workspace and the complete run’s out-of-fold scores to fit the saved model, calibration and policy thresholds. Pass `--bundle models_revised_rebuilt` to the prediction command to use the new artifacts.
+- The original five-model training, raw-to-prepared rebuild, original nested search and optional PyTorch experiment are documented in the [technical README](code/README.md).
 
-### Evaluate your own train and test files
+### Evaluate an explicit train and test split
 
-The repository includes matching train and test files for fold 1. The following commands use those files as examples. Replace the two paths to use your own split and keep the train and test product IDs disjoint.
+The existing CLI supports two independent files in CSV/CSV.GZ product format or in ARFF format. Products mode can fit the original five configurations. ARFF mode fits J48 and expects matching headers with the six numeric base attributes in the implementation order and nominal class `{NORMAL,RISK}` as the final attribute. See [the example ARFF](code/runs/experiment_01/fold_01/train_base.arff) for the exact schema.
 
 ```powershell
 $fold = (Resolve-Path .\runs\experiment_01\fold_01).Path
-
-.\run.cmd evaluate-split --train (Join-Path $fold 'train_products.csv.gz') --test (Join-Path $fold 'test_products.csv.gz') --config config.appliances.json --out runs\external_split
+.\run.cmd evaluate-split --train (Join-Path $fold 'train_products.csv.gz') --test (Join-Path $fold 'test_products.csv.gz') --config config.appliances.json --out runs\external_products
 .\run.cmd evaluate-split --input-format arff --train (Join-Path $fold 'train_base.arff') --test (Join-Path $fold 'test_base.arff') --out runs\external_weka
 ```
 
-**Products mode** accepts the prepared CSV schema and evaluates all five configurations by default. Use `--models catboost catboost_prefixspan`, for example, to run a smaller comparison. **ARFF mode** evaluates J48 using two matching headers with the six numeric base features in the documented order and the nominal class `{NORMAL,RISK}` as the final attribute. [CLI details and path examples](code/README.md)
+Use disjoint products in your train and test files. Relative paths are resolved from the caller’s working directory, and each `--out` target must be new.
 
-### Run the additional experiments
+### Regenerate the report and verify the package
 
-```powershell
-.\run.cmd evaluate --products data\prepared\products.csv.gz --config config.appliances.json --folds-file runs\experiment_01\folds.csv --tune --out runs\tune_reproduced
-& .\.venv\Scripts\python.exe calendar_split.py --out runs\calendar_reproduced
-& .\.venv\Scripts\python.exe -m pip install -r requirements-neural.txt
-& .\.venv\Scripts\python.exe neural_extensions.py --out runs\neural_reproduced
-```
-
-The calendar script reads the prepared product file and the review 10 and 15 timestamps. The neural script reuses the saved outer folds, selects the training epoch on an inner validation subset, and saves per-fold checkpoints. Its separate requirements file installs a CPU PyTorch build for Windows x64 and Python 3.11.
-
-### Run tests and regenerate the PDF
+From `code`, run the following to recreate the current report from the archived results.
 
 ```powershell
-& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-& .\.venv\Scripts\python.exe build_report.py --tuned runs\experiment_tuned --temporal runs\calendar_2021 --neural runs\neural_comparison --output report_reproduced.pdf
+& $python revision_report.py --output report_reproduced.pdf
 ```
 
-The PDF builder reads the archived data profile and metrics, so regenerating the report does not require rerunning the experiments or installing PyTorch. The report generator and saved run artifacts are part of the repository.
+The report builder reads the archived run names under `code/runs`. The `*_rebuilt` runs above can be compared independently without replacing those inputs. Regenerating the PDF uses the saved data profile, metrics and plots and requires no new training or PyTorch installation.
 
-### Troubleshooting
+The lightweight submission bundles the report, source, prepared products, fold artifacts and saved models. The [clean-package verification log](code/runs/revision_package_verification.json) records **11 passing unit tests**, JVM startup, model reloads, and matching outputs for **1,787 ARFF** and **8,935 product-format** predictions using relative and absolute paths. The raw JSONL, intermediate text, virtual environment and downloaded installers stay local.
 
-| Symptom | Check |
+If pip cannot extract a dependency from a deeply nested path on Windows, use a shorter checkout or environment path. If Weka cannot find Java, check `JAVA_HOME` and rerun `smoke_weka.py` in the same shell.
+
+## Repository guide
+
+| Location | What to look for |
 | --- | --- |
-| `py -3.11` cannot find Python | Install 64-bit Python 3.11 and verify that the Windows Python launcher can find it with `py -3.11 --version`. |
-| `run.cmd` reports a missing environment | Create `code/.venv` as shown in setup. From the repository root, use `.\code\run.cmd` and paths relative to the root. |
-| Weka cannot find a JVM | Set `JAVA_HOME` to the 64-bit JDK installation directory and rerun `smoke_weka.py` from the same PowerShell session. |
-| A command rejects an existing output directory | Change `--out` to a new path so the existing run stays available for comparison. |
-| Training rejects the evaluation run | Use a completed ten-fold run for the same prepared dataset. A single-fold check or explicit train/test split is insufficient for `--evaluation-run`. |
-| The download fails size or checksum verification | Keep the archived prepared dataset available for model work. For another download attempt, use `fetch_data.py --out` with a fresh destination. |
+| [`report.pdf`](report.pdf) | Final report with methodology, results, diagnostics and appendices. |
+| [`proposal/`](proposal/) | Assignment, original proposal, revised Vietnamese pipeline and review audit. |
+| [`code/main.py`](code/main.py), [`code/run.cmd`](code/run.cmd) | Original `prepare`, `evaluate`, `evaluate-split`, `train` and `predict` commands. |
+| [`code/revision_data.py`](code/revision_data.py), [`code/revision_features.py`](code/revision_features.py) | Revised extraction, constrained pattern features and fold-local text stacking. |
+| [`code/revision_experiment.py`](code/revision_experiment.py), [`code/revision_diagnostics.py`](code/revision_diagnostics.py) | Repeated evaluation, threshold selection, calendar tests and diagnostics. |
+| [`code/runs/revision_cv/`](code/runs/revision_cv/), [`code/runs/revision_diagnostics/`](code/runs/revision_diagnostics/) | Predictions, metrics, paired intervals, tuning, pattern records, plots and error analyses. |
+| [`code/runs/revision_legacy/`](code/runs/revision_legacy/), [`code/runs/experiment_01/`](code/runs/experiment_01/) | Original sequence sensitivity results and the archived 10-fold benchmark. |
+| [`code/models_revised/`](code/models_revised/), [`code/models/`](code/models/), [`code/models_weka/`](code/models_weka/) | Revised CatBoost bundle, original inference bundles and Weka Logistic export. |
+| [`code/tests/`](code/tests/), [`code/README.md`](code/README.md) | Automated checks and additional technical commands. |
 
-## Repository layout and experiment artifacts
-
-| Path | Contents |
-| --- | --- |
-| [`report.pdf`](report.pdf), [`proposal/`](proposal/) | Final research report, assignment, proposal, pipeline and implementation plan. |
-| [`code/main.py`](code/main.py), [`code/run.cmd`](code/run.cmd) | CLI and Windows launcher for preparation, evaluation, training and prediction. |
-| [`code/preparation.py`](code/preparation.py), [`code/features.py`](code/features.py), [`code/prefixspan.py`](code/prefixspan.py) | Review cleaning, sample construction, numeric features and sequence mining. |
-| [`code/models.py`](code/models.py), [`code/evaluation.py`](code/evaluation.py) | Model integrations, fold evaluation and metric calculation. |
-| [`code/data/prepared/`](code/data/prepared/), [`code/models/`](code/models/) | Prepared data and the five saved primary model configurations. |
-| [`code/runs/experiment_01/`](code/runs/experiment_01/) | Primary fold assignments, predictions, metrics and timings. |
-| [`code/runs/experiment_tuned/`](code/runs/experiment_tuned/), [`code/runs/calendar_2021/`](code/runs/calendar_2021/), [`code/runs/neural_comparison/`](code/runs/neural_comparison/) | Artifacts for the nested search, calendar holdout and neural comparison. |
-| [`code/tests/`](code/tests/), [`code/README.md`](code/README.md) | Tests and further implementation details. |
-
-In the primary run, [`predictions.csv`](code/runs/experiment_01/predictions.csv) stores one row per held-out product and model. It includes the true and predicted labels (`0` for `NORMAL`, `1` for `RISK`) and the risk score. [`metrics_by_fold.csv`](code/runs/experiment_01/metrics_by_fold.csv) stores the measurements for each model and fold. [`summary.csv`](code/runs/experiment_01/summary.csv) aggregates the folds, while [`stage_times_by_fold.csv`](code/runs/experiment_01/stage_times_by_fold.csv) separates shared processing operations from model fit and prediction timings recorded in the metrics. [`run_info.json`](code/runs/experiment_01/run_info.json) records configuration and provenance, including the environment and dataset and fold checksums.
-
-## Team
+## Authors
 
 | Name | Student ID |
 | --- | --- |

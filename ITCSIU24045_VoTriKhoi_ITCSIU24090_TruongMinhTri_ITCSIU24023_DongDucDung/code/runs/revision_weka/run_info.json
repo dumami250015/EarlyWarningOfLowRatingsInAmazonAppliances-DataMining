@@ -1,0 +1,74 @@
+{
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "python-weka-wrapper3": "0.3.3",
+      "JPype1": "1.6.0"
+    },
+    "java": "17.0.4.1",
+    "weka": "3.9.7",
+    "j48_options": [
+      "-C",
+      "0.25",
+      "-M",
+      "2"
+    ]
+  },
+  "weka_options": {
+    "j48": [
+      "trees.J48",
+      []
+    ],
+    "j48_laplace": [
+      "trees.J48",
+      [
+        "-A"
+      ]
+    ],
+    "reptree": [
+      "trees.REPTree",
+      []
+    ],
+    "random_forest": [
+      "trees.RandomForest",
+      [
+        "-I",
+        "100",
+        "-num-slots",
+        "2",
+        "-S",
+        "42"
+      ]
+    ],
+    "logistic": [
+      "functions.Logistic",
+      []
+    ],
+    "naive_bayes": [
+      "bayes.NaiveBayes",
+      []
+    ],
+    "adaboost": [
+      "meta.AdaBoostM1",
+      [
+        "-I",
+        "20"
+      ]
+    ],
+    "logitboost": [
+      "meta.LogitBoost",
+      [
+        "-I",
+        "20"
+      ]
+    ]
+  },
+  "folds_sha256": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+  "complete": true
+}

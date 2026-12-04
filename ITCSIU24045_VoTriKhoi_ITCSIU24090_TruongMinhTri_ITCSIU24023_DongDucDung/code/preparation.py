@@ -70,7 +70,7 @@ def _insert(db, batch, counts):
     batch.clear()
 
 
-def _ingest(db, raw_path, config, counts, examples):
+def _ingest(db, raw_path, config, counts, examples, on_review=None):
     name = raw_path.name.lower()
     if not name.endswith((".jsonl", ".jsonl.gz")):
         raise ValueError(f"{raw_path}: expected .jsonl or .jsonl.gz")
@@ -106,6 +106,8 @@ def _ingest(db, raw_path, config, counts, examples):
                     rows.append(line_no)
                 continue
             batch.append(normalized)
+            if on_review is not None:
+                on_review(normalized, raw)
             if len(batch) >= config["sqlite_batch_size"]:
                 _insert(db, batch, counts)
                 if line_no // 250_000 > checkpoint:

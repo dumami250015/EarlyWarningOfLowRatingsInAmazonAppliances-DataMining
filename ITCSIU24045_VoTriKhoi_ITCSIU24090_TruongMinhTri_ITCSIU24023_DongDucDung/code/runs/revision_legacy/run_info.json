@@ -1,0 +1,8 @@
+{
+  "repeat_seeds": [
+    42,
+    43,
+    44
+  ],
+  "pairs_per_comparison": 30
+}

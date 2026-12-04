@@ -1,0 +1,8 @@
+{
+  "n_labeled": 17868,
+  "n_unlabeled": 5474,
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "outcome_delay_days_median": 115.02559388888889,
+  "outcome_delay_days_p90": 456.06073535648164,
+  "max_history_span_days": 4987.092857314815
+}

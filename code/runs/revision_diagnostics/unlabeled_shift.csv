@@ -1,0 +1,8 @@
+measure,labeled_median,unlabeled_median,labeled_p90,unlabeled_p90
+mean_rating,4.5,4.3,5.0,4.9
+low_ratio,0.1,0.1,0.3,0.4
+neutral_ratio,0.0,0.0,0.1,0.2
+high_ratio,0.9,0.8,1.0,1.0
+last_rating,5.0,5.0,5.0,5.0
+span_days,280.1874549884259,694.3104432060186,1031.6327541261578,1924.5964381886574
+score_fit_on_labeled,0.12715089126983756,0.15490853985716252,0.4126890542819287,0.60891674312576

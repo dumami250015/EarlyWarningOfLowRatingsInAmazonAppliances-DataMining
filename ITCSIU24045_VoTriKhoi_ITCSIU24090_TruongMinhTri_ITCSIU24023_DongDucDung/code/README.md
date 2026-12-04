@@ -108,3 +108,44 @@ The primary report can be regenerated from the archived result directories.
 ```powershell
 & .\.venv\Scripts\python.exe build_report.py --tuned runs\experiment_tuned --temporal runs\calendar_2021 --neural runs\neural_comparison --output report_reproduced.pdf
 ```
+
+## Revision experiments
+
+The original commands and artifacts remain available. The revised experiment keeps the original cohort and first ten folds. It adds two paired repeats for prespecified comparisons, including the original PrefixSpan contrasts. Use a fresh directory for each regenerated run.
+
+The Weka screening was verified on a 64-bit **JDK 17.0.4.1** and Weka **3.9.7**. JDK 17 is the lowest release tested for the revision. Set `JAVA_HOME` before starting Python. On macOS or Linux, create an environment with `python3.11 -m venv .venv`, use `.venv/bin/python` for Python commands and invoke `.venv/bin/python main.py` in place of `run.cmd`. The supplied optional PyTorch requirement is a Windows-specific wheel.
+
+| Command | Main inputs | Output |
+| --- | --- | --- |
+| `prepare` | Raw JSONL and source configuration | Five-column product file, source audit and statistics. |
+| `evaluate` | Product file and optional fixed fold assignment | Fold metrics, held-out scores and model settings. |
+| `evaluate-split` | Explicit train and test files (products or ARFF) | Metrics for the supplied test set. |
+| `train` | Product file and a complete evaluation run | Five method-named binaries plus inference metadata. |
+| `predict` | Saved model and a ten-review history | One JSON risk score, threshold and decision. |
+
+Run the following from `code` in PowerShell. These commands fit the full revision, including nested training for text, calibration and model selection. The Weka and original-sequence screens reuse archived data and can run independently of the new raw extraction.
+
+```powershell
+& .\.venv\Scripts\python.exe fetch_data.py
+& .\.venv\Scripts\python.exe revision_data.py --out data\revision_workspace
+& .\.venv\Scripts\python.exe revision_weka.py --out runs\revision_weka_rebuilt
+& .\.venv\Scripts\python.exe revision_weka.py --export-best runs\revision_weka_rebuilt --out models_weka_rebuilt
+& .\.venv\Scripts\python.exe revision_legacy_repeat.py --out runs\revision_legacy_rebuilt
+& .\.venv\Scripts\python.exe revision_experiment.py --out runs\revision_cv_rebuilt
+& .\.venv\Scripts\python.exe revision_diagnostics.py calendar --out runs\revision_calendar_rebuilt
+& .\.venv\Scripts\python.exe revision_diagnostics.py diagnostics --run runs\revision_cv_rebuilt --out runs\revision_diagnostics_rebuilt
+& .\.venv\Scripts\python.exe revision_model.py train --run runs\revision_cv_rebuilt --out models_revised_rebuilt
+```
+
+For a one-fold integration check, use `revision_experiment.py --fold 1 --repeats 1 --out runs/revision_smoke`. The reported configurations use three full paired repeats. The extracted workspace contains intermediate text and stays local. The saved revised model can run independently of the raw dataset or extraction workspace.
+
+```powershell
+& .\.venv\Scripts\python.exe revision_model.py predict --bundle models_revised --input data\revision_demo.json --policy f2
+& .\.venv\Scripts\python.exe revision_report.py --output revised_report.pdf
+```
+
+The revised prediction command accepts ten raw review objects sorted by timestamp. Each has `parent_asin`, `asin`, `user_id`, `rating` and `timestamp`. It can also use `title`, `text` and `verified_purchase`. Keep both model artifacts and `metadata.json` together. Load the serialized text artifact only from a trusted build.
+
+The report builder reads the archived revision run directories. In the submission, `runs/revision_package_verification.json` records the tested JDK and Python versions, model outputs after reload and matching relative and absolute path results.
+
+On Windows, a deeply nested checkout can exceed the path limit while pip extracts native dependency files. A short checkout or virtual-environment path keeps those filenames within the limit.

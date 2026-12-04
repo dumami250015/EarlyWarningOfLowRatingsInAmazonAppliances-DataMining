@@ -15,13 +15,16 @@ PROGRAM = (
     "models.py", "evaluation.py", "artifacts.py", "run.cmd", "README.md", "requirements.txt",
     "config.json", "config.appliances.json", "fetch_data.py", "make_fixture.py", "smoke_weka.py",
     "build_report.py", "calendar_split.py", "neural_extensions.py", "requirements-neural.txt",
+    "revision_data.py", "revision_features.py", "revision_experiment.py", "revision_weka.py",
+    "revision_legacy_repeat.py", "revision_diagnostics.py", "revision_model.py", "revision_report.py",
+    "assemble_delivery.py", "check_clean_install.py", "verify_revision_delivery.py",
 )
 
 
 def assemble(report, target):
     text = "\n".join(page.extract_text() for page in PdfReader(report).pages)
-    for phrase in ("ITCSIU24045", "ITCSIU24090", "ITCSIU24023", "Submission Checklist", "Model Evaluation"):
-        if phrase not in text:
+    for phrase in ("ITCSIU24045", "ITCSIU24090", "ITCSIU24023", "Model Evaluation"):
+        if phrase.casefold() not in text.casefold():
             raise ValueError(f"Report is missing required text: {phrase}")
     verification = read_json(ROOT / "runs" / "verification.json")
     clean = read_json(ROOT / "runs" / "clean_install.json")
@@ -41,12 +44,20 @@ def assemble(report, target):
         shutil.copytree(ROOT / "data" / "prepared", code / "data" / "prepared")
         shutil.copytree(ROOT / "models", code / "models")
         (code / "runs").mkdir()
-        for name in ("experiment_01", "experiment_tuned", "calendar_2021", "neural_comparison"):
+        for name in ("experiment_01", "experiment_tuned", "calendar_2021", "neural_comparison",
+                     "revision_cv", "revision_weka", "revision_calendar", "revision_diagnostics", "revision_legacy"):
             source = ROOT / "runs" / name
             if source.is_dir():
                 shutil.copytree(source, code / "runs" / name)
         if (ROOT / "models_tuned").is_dir():
             shutil.copytree(ROOT / "models_tuned", code / "models_tuned")
+        if (ROOT / "models_revised").is_dir():
+            shutil.copytree(ROOT / "models_revised", code / "models_revised")
+            shutil.copy2(ROOT / "data/revision_demo.json", code / "data/revision_demo.json")
+        if (ROOT / "models_weka").is_dir():
+            shutil.copytree(ROOT / "models_weka", code / "models_weka")
+        if (ROOT / "runs/revision_package_verification.json").is_file():
+            shutil.copy2(ROOT / "runs/revision_package_verification.json", code / "runs/revision_package_verification.json")
         shutil.copy2(ROOT / "runs" / "verification.json", code / "runs" / "verification.json")
         shutil.copy2(ROOT / "runs" / "clean_install.json", code / "runs" / "clean_install.json")
         for path in (stage / "report.pdf", code / "data" / "prepared" / "products.csv.gz",

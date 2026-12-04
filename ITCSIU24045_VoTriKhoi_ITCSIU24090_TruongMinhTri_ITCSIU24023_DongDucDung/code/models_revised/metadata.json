@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "files": {
+    "CATBOOST_REVISED.cbm": "d30dd009fd83f4c5b18fb35d57dc933782e400311976de881e053ceaaee3ff60",
+    "REVIEW_TFIDF_LOGISTIC.joblib": "2bbbccd19766a9b70346ff82e84c9ff7600ed0b2b3dfc7073e662f579606e33d"
+  },
+  "patterns": [
+    {
+      "pattern": "1L 1L",
+      "support_count": 656,
+      "support": 0.036713678083725096,
+      "risk_given_pattern": 0.5975609756097561,
+      "lift": 3.172079474805443,
+      "mutual_info": 0.0157443638190344,
+      "risk_support": 0.11645870469399881,
+      "normal_support": 0.018204385601985933
+    },
+    {
+      "pattern": "5L 5L",
+      "support_count": 9852,
+      "support": 0.5513767629281396,
+      "risk_given_pattern": 0.1338814453917986,
+      "lift": 0.7106933054844496,
+      "mutual_info": 0.011904790754351025,
+      "risk_support": 0.3918597742127154,
+      "normal_support": 0.5884015997793408
+    },
+    {
+      "pattern": "5L 5L 5L",
+      "support_count": 5070,
+      "support": 0.28374748153122903,
+      "risk_given_pattern": 0.10946745562130178,
+      "lift": 0.5810946218186037,
+      "mutual_info": 0.00878514183360972,
+      "risk_support": 0.16488413547237077,
+      "normal_support": 0.31133636739760034
+    },
+    {
+      "pattern": "1L 1S",
+      "support_count": 277,
+      "support": 0.015502574434743677,
+      "risk_given_pattern": 0.6570397111913358,
+      "lift": 3.487815080085201,
+      "mutual_info": 0.008322069455778312,
+      "risk_support": 0.0540701128936423,
+      "normal_support": 0.006550820576472211
+    },
+    {
+      "pattern": "5S 5L",
+      "support_count": 5454,
+      "support": 0.30523841504365345,
+      "risk_given_pattern": 0.12412907957462413,
+      "lift": 0.6589240623408745,
+      "mutual_info": 0.0063098145238818515,
+      "risk_support": 0.20112893642305407,
+      "normal_support": 0.32940284098745
+    },
+    {
+      "pattern": "1S 1S",
+      "support_count": 225,
+      "support": 0.012592343854936199,
+      "risk_given_pattern": 0.6355555555555555,
+      "lift": 3.3737690631808275,
+      "mutual_info": 0.006163517408704296,
+      "risk_support": 0.042483660130718956,
+      "normal_support": 0.00565439249758654
+    },
+    {
+      "pattern": "5L 5S",
+      "support_count": 5601,
+      "support": 0.3134654130288784,
+      "risk_given_pattern": 0.12658453847527226,
+      "lift": 0.6719585660951173,
+      "mutual_info": 0.006039511256556926,
+      "risk_support": 0.21063576945929888,
+      "normal_support": 0.3373327816852848
+    },
+    {
+      "pattern": "5L 1L",
+      "support_count": 1979,
+      "support": 0.11075665995074994,
+      "risk_given_pattern": 0.31076301162203135,
+      "lift": 1.6496475019793393,
+      "mutual_info": 0.005442144022697756,
+      "risk_support": 0.18270944741532977,
+      "normal_support": 0.09405599227692732
+    },
+    {
+      "pattern": "1S 1L",
+      "support_count": 247,
+      "support": 0.013823595254085516,
+      "risk_given_pattern": 0.5789473684210527,
+      "lift": 3.073271413828689,
+      "mutual_info": 0.005263042849122601,
+      "risk_support": 0.042483660130718956,
+      "normal_support": 0.007171424631085367
+    },
+    {
+      "pattern": "2L 1L",
+      "support_count": 212,
+      "support": 0.011864786209984329,
+      "risk_given_pattern": 0.6037735849056604,
+      "lift": 3.205058352672115,
+      "mutual_info": 0.005053727558618534,
+      "risk_support": 0.038027332144979206,
+      "normal_support": 0.005792304509722797
+    },
+    {
+      "pattern": "1L 5L",
+      "support_count": 1960,
+      "support": 0.10969330646966645,
+      "risk_given_pattern": 0.3025510204081633,
+      "lift": 1.6060551493324602,
+      "mutual_info": 0.004713019437748961,
+      "risk_support": 0.17617349970291146,
+      "normal_support": 0.0942628602951317
+    },
+    {
+      "pattern": "1L 2L",
+      "support_count": 209,
+      "support": 0.011696888291918513,
+      "risk_given_pattern": 0.583732057416268,
+      "lift": 3.098670351133059,
+      "mutual_info": 0.004542266239172581,
+      "risk_support": 0.036244800950683304,
+      "normal_support": 0.0059991725279271825
+    }
+  ],
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "thresholds": {
+    "half": 0.5,
+    "f2": 0.12368560357038318,
+    "cost": 0.2619081077314058
+  },
+  "calibration": {
+    "coef": 0.9506133786897459,
+    "intercept": -0.06795812342337818
+  }
+}

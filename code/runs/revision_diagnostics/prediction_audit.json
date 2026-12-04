@@ -1,0 +1,27 @@
+{
+  "folds": 10,
+  "n_products": 17868,
+  "model_ids": [
+    "cat_base",
+    "cat_history",
+    "cat_context",
+    "cat_sequence",
+    "cat_text",
+    "cat_full",
+    "low_ratio",
+    "inverse_mean",
+    "beta_binomial",
+    "logistic",
+    "xgb_monotone",
+    "cat_full_calibrated",
+    "cat_full_f2",
+    "cat_full_cost",
+    "cat_tuned_full",
+    "j48",
+    "legacy_catboost",
+    "legacy_catboost_prefixspan",
+    "legacy_xgboost",
+    "legacy_xgboost_prefixspan"
+  ],
+  "rebuilt_revision_metrics": true
+}

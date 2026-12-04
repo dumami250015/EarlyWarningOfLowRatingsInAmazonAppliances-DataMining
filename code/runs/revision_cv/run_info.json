@@ -1,0 +1,26 @@
+{
+  "complete": true,
+  "repeats": 3,
+  "models_repeated": [
+    "cat_base",
+    "cat_history",
+    "cat_context",
+    "cat_sequence",
+    "cat_text",
+    "cat_full"
+  ],
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "catboost": "1.2.10",
+      "xgboost": "3.2.0"
+    }
+  },
+  "folds_sha256": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045"
+}
