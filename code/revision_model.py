@@ -17,7 +17,8 @@ from revision_data import history_context, history_features, text_field
 from revision_experiment import ROOT, cat, choose_threshold, load_data, logit_input, read_rows
 from revision_features import fit_text, occurrences, stacked_text, text_counts, timed_sequence
 
-MODEL = "CATBOOST_REVISED.cbm"
+MODEL = "CATBOOST_TEXT_SEQUENCE.cbm"
+LEGACY_MODEL = "CATBOOST_REVISED.cbm"
 TEXT = "REVIEW_TFIDF_LOGISTIC.joblib"
 
 
@@ -72,7 +73,8 @@ def encode_input(reviews):
 def predict(bundle, reviews, policy):
     pid, history, context, doc = encode_input(reviews)
     meta = read_json(bundle / "metadata.json")
-    for name in (MODEL, TEXT):
+    model_file = MODEL if MODEL in meta["files"] else LEGACY_MODEL
+    for name in (model_file, TEXT):
         if sha256_file(bundle / name) != meta["files"][name]:
             raise ValueError(f"Checksum mismatch: {name}")
     # joblib files should be loaded only from trusted project builds.
@@ -83,7 +85,7 @@ def predict(bundle, reviews, policy):
     vector = (*base_features(history), *history_features(history), *context, *(len(x) for x in endpoints),
               *(x[-1] if x else 0 for x in endpoints), score)
     model = CatBoostClassifier()
-    model.load_model(bundle / MODEL)
+    model.load_model(bundle / model_file)
     raw = model.predict_proba(np.array([vector]))[:, 1]
     calibration = meta["calibration"]
     from scipy.special import expit

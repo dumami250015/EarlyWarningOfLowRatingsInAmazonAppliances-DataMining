@@ -1,5 +1,80 @@
 # Appliance Review Risk
 
+## Follow-up study
+
+The final paper reproduces from the archived metrics and graphics. From `code`, use `study_v3_report.py --output report_reproduced.pdf` with the project Python environment. To score the deployed Logistic text bundle, run `study_model.py predict --policy cost`. To score the second Weka export, run `study_weka.py --bundle runs/study_v3_weka --model logistic --predict data/demo_history.json` with JDK 17. The `--model tree` option selects the J48 export.
+
+The third study tests new features against the locked matched-model study. The review-level auxiliary branch first prepares parent-indexed hashed terms from the pinned corpus. Each auxiliary fit sums counts for the allowable training parents and scores only the first ten reviews for a target parent. The lean-feature and auxiliary arms are exploratory. The deployed bundle uses the original Logistic text architecture and checksums.
+
+```powershell
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python study_complaints.py --out data\study_workspace\complaints
+& $python study_v3.py --repeat 1 --out data\study_workspace\v3_part1
+& $python study_v3.py --repeat 2 --out data\study_workspace\v3_part2
+& $python study_v3.py --repeat 3 --out data\study_workspace\v3_part3
+& $python study_weka.py --study-v3 --out runs\study_v3_weka
+& $python study_v3_transfer.py --out runs\study_v3_transfer
+& $python study_v3_summary.py --parts data\study_workspace\v3_part1 data\study_workspace\v3_part2 data\study_workspace\v3_part3 --out runs\study_v3
+& $python study_v3_report.py --output report_reproduced.pdf
+```
+
+The commands use fresh output directories. On a checkout with the published artifacts present, use new destinations for reruns or regenerate the PDF directly from the published results. Prepare `data/revision_workspace` and `data/study_workspace` using the instructions below before new evaluations. `study_complaints.py --before ISO_UTC_DATE` creates a separate set of pre-cutoff review counts for any future auxiliary-model calendar evaluations. The published calendar experiments use the deployed Logistic architecture.
+
+`study_v3_external.py --out runs/study_v3_external` performs the independent category sensitivity with the pinned Gift Cards reviews. `study_minilm.py --out runs/study_v3_minilm` runs the optional frozen text encoder with `onnxruntime==1.23.2` and `tokenizers==0.22.1`. It downloads the weights at the pinned revision to `.downloads` and checksums them in its manifest. Neither branch is required to load the deployment bundle. Keep all raw rows and workspaces local.
+
+Use `sh run.sh` on Unix with a project `.venv/bin/python`, or set `PROJECT_PYTHON` to an explicit interpreter path. The POSIX launcher syntax was checked with Git Bash on Windows. Linux execution remains unverified.
+
+## Matched-feature text study
+
+The current report uses the matched-feature models in `runs/study_*`. The earlier
+benchmarks and their model bundles are available for inspecting the isolated
+historical, context, and sequence comparisons.
+
+PowerShell examples below assume the working directory is `code`.
+
+```powershell
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python study_model.py predict --policy cost
+& $python study_model.py predict --model cat_text --policy half
+& $python study_weka.py --predict data\demo_history.json
+& $python study_report.py --output report_reproduced.pdf
+```
+
+The prediction example uses `data/demo_text_history.json`, an array of ten
+synthetic reviews with `parent_asin`, `asin`, `user_id`, `rating`, and UTC millisecond
+`timestamp`. Optional `title`, `text`, and Boolean `verified_purchase` supply
+text and review context. The default model is in `models_text/metadata.json`.
+The bundles omit sequence and snapshot features. The cost policy uses a
+stored threshold trained on out-of-fold scores under a 3:1 error cost
+assumption. To implement an exact review budget, sort a batch by the returned
+scores and take the desired top fraction. Load serialized artifacts only from
+a trusted project build.
+
+To regenerate the study, first build the pinned raw and revision workspaces
+described below. The catalog URL and checksum are recorded in the study manifest.
+Use mutually distinct fresh output paths for reruns.
+
+```powershell
+& $python study_data.py --download-metadata --out data\study_workspace
+& $python study_weka.py --out runs\study_weka_rebuilt
+& $python study_experiment.py --out runs\study_cv_rebuilt
+& $python study_transfer.py --out runs\study_transfer_rebuilt
+& $python study_embeddings.py --out runs\study_embeddings_rebuilt
+& $python study_figures.py --cv runs\study_cv_rebuilt --out runs\study_figures_rebuilt
+& $python study_model.py train --cv runs\study_cv_rebuilt --out models_text_rebuilt
+& $python study_model.py benchmark --bundle models_text_rebuilt --out models_text_rebuilt\latency.json
+```
+
+Use JDK 17 and set `JAVA_HOME` when necessary. The nested Weka results and the
+Step 2 export are in `runs/study_weka/`. The project was checked on Windows.
+For the quickest CV integration check use `--fold 1 --repeats 1`.
+Independent workers can use `--part REPEAT FIRST_FOLD LAST_FOLD` with disjoint
+fold ranges. Combine their output directories in order with
+`study_merge.py --part PATH_1 PATH_2 ... --out runs/study_cv_rebuilt`.
+The PDF builder reads the canonical archived names. Rebuilt runs can be
+compared separately without replacing those archives. Keep
+`data/study_workspace/` and `data/revision_workspace/` local.
+
 IT160IU Data Mining, Fall 2026. Given ten observed reviews for an Amazon
 Appliances parent product, estimate whether at least two of the next five
 reviews will have one or two stars.

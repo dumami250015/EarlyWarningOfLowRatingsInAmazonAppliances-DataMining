@@ -2,4 +2,6 @@
 /code/.venv/
 /code/data/raw/Appliances.jsonl
 /code/data/revision_workspace/
+/code/data/study_workspace/
+/code/data/raw/meta_Appliances.jsonl.gz
 /IT160IU-submission.zip

@@ -81,6 +81,7 @@ def setup_fonts():
         abstract=style("abstract", leftIndent=30, rightIndent=30, spaceAfter=13),
         author=style("author", alignment=TA_LEFT, spaceAfter=0),
         note=style("note", fontSize=9, leading=11),
+        code=style("code", fontName="Courier", fontSize=8, leading=10.5, alignment=TA_LEFT),
         cell=style("cell", fontSize=9, leading=11, spaceAfter=0, alignment=TA_LEFT),
         header=style("header", fontName="ReportBold", fontSize=9, leading=11, spaceAfter=0, alignment=TA_LEFT),
         table_caption=style("table caption", fontSize=9.5, leading=11.5, spaceBefore=4, spaceAfter=5,

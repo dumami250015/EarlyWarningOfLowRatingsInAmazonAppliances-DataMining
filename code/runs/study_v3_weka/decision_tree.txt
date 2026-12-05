@@ -1,0 +1,11 @@
+J48 pruned tree
+------------------
+
+low_ratio <= 0.2: NORMAL (14939.0/1893.0)
+low_ratio > 0.2
+|   mean_rating <= 3.2: RISK (1160.0/357.0)
+|   mean_rating > 3.2: NORMAL (1769.0/670.0)
+
+Number of Leaves  : 	3
+
+Size of the tree : 	5

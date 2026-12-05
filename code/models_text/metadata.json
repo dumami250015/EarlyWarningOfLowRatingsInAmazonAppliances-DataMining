@@ -1,0 +1,26 @@
+{
+  "recommended": "log_text",
+  "version": 1,
+  "thresholds": {
+    "log_text": {
+      "half": 0.5,
+      "cost": 0.25694911873734483,
+      "f2": 0.1112099327407341
+    },
+    "cat_text": {
+      "half": 0.5,
+      "cost": 0.24908093565923828,
+      "f2": 0.11221858043702475
+    }
+  },
+  "logistic_c": 0.05,
+  "text_c": 0.5,
+  "text_min_df": 3,
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "checksums": {
+    "CATBOOST_TEXT.cbm": "4c2f9c4d90d979b466a95e6016f6d853899013f440da7d981f3815cb51e8b55d",
+    "LOGISTIC_TEXT.joblib": "f0b414194ca4dca2fdb3041fd804aee68c88c6d48b515f9e638dda89573782d6",
+    "REVIEW_TEXT_STACK.joblib": "2f4f86a2f0dbd9199f70247f7bb14e7d5a89c3749886b660246f4fc0f260d6f0"
+  },
+  "rule": "CatBoost if paired CI lower > 0 and mean AP gain >= .003; otherwise Logistic"
+}

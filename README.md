@@ -4,12 +4,37 @@
 
 This project scores an Amazon Appliances parent product after its first **10 valid reviews**. The prediction is whether **at least two of reviews 11–15 will give it one or two stars**. Products are ranked by risk so a reviewer can decide which cases to inspect under a limited review budget.
 
-On the original ten test folds, CatBoost improved from **0.5070 Average Precision (AP)** with six base features to **0.5267 AP** with the full revised feature set. A separate nested-tuning run reached **0.5294 AP**. The strongest incremental evidence came from historical review text. The repeat-based intervals for the added sequence features included zero.
+The recommended Logistic text model achieved **0.5323 mean Average Precision (AP)** across 30 paired test folds. At a **5% review budget**, its alerts achieved **75.0% precision** and found **20.1% of RISK products** on the ten original test folds.
 
 [Research report](report.pdf) · [Quick start](#quick-start) · [Results](#results) · [Technical instructions](code/README.md)
 
+## Current study
+
+The final report uses the [matched-feature study and follow-up](code/README.md#follow-up-study). It compares Logistic and CatBoost on identical numeric and text inputs across 30 paired test folds and evaluates the deployed Logistic text design under calendar drift and review-capacity constraints. PrefixSpan is available for exploratory sequence analysis. The deployment bundle uses the observed review and numeric context features.
+
+| Matched input | Logistic AP | CatBoost AP |
+| --- | ---: | ---: |
+| Six base features | 0.5117 | 0.5078 |
+| Numeric history and review context | 0.5145 | 0.5134 |
+| Context and review text | 0.5323 | 0.5295 |
+
+The nominal 95% interval with dependence correction for CatBoost minus Logistic on shared text inputs is **[−0.0080, +0.0024]**. Text adds **0.0178 AP** to Logistic context across the 30 matched splits. Across the five overlapping Logistic forward holdouts, text plus context changed AP by **−0.0070 to +0.0076** relative to base. All five intervals include zero. The disjoint 2020–2021 window produced a **+0.0122 AP** gain, with a nominal interval of **[+0.0032, +0.0211]**. [Paired contrasts](code/runs/study_v3/contrasts.csv) · [Capacity uncertainty](code/runs/study_v3/operation.json) · [Forward holdouts](code/runs/study_v3_transfer/intervals.csv)
+
+The follow-up tested a review-rating text learner on the pinned corpus, complaint vocabularies, shorter feature stacks, and frozen MiniLM embeddings. The pruned four-view stack took **10.3 s per fold** against **36.4 s** for the full stack during the matched study. Its point AP difference was **−0.0005**, with an interval whose lower bound fell below the tolerated −0.001 AP margin. The full Logistic text bundle remains the deployed model. [Ablations and timings](code/runs/study_v3/variant_metrics.csv)
+
+From `code/` with the project environment installed, score a product with the saved model or regenerate the final report:
+
+```powershell
+& .\.venv\Scripts\python.exe study_model.py predict --policy cost
+& .\.venv\Scripts\python.exe study_weka.py --bundle runs\study_v3_weka --model logistic --predict data\demo_history.json
+& .\.venv\Scripts\python.exe study_v3_report.py --output report_reproduced.pdf
+```
+
+The [saved text bundle](code/models_text/) contains `CATBOOST_TEXT.cbm`, `LOGISTIC_TEXT.joblib`, the fitted text stack and metadata. The [Weka study](code/runs/study_v3_weka/) includes the `DECISIONTREE.model` and `WEKA_LOGISTIC.model` Step 2 exports. The [follow-up results](code/runs/study_v3/) archive held-out comparisons, operational uncertainty and feature explanations. The remainder of this README documents the archived benchmark and its original commands for comparison.
+
 ## Table of contents
 
+- [Current study](#current-study)
 - [Prediction task and dataset](#prediction-task-and-dataset)
   - [How one training example is formed](#how-one-training-example-is-formed)
   - [Cleaning and prepared data](#cleaning-and-prepared-data)
@@ -204,7 +229,7 @@ The input is a [JSON array of exactly ten reviews](code/data/revision_demo.json)
 
 The demo values are rounded here. `raw_score` is the CatBoost output and `p_risk` is the calibrated score. The label is `RISK` when `p_risk` meets or exceeds the selected threshold. Available policies are `half`, `f2` and `cost`, with `f2` as the default. This bundle is the refitted **fixed full model**. The nested-tuning result is an evaluation artifact.
 
-Keep [`models_revised/`](code/models_revised/) together, including `CATBOOST_REVISED.cbm`, `REVIEW_TFIDF_LOGISTIC.joblib` and `metadata.json`. The loader verifies the artifact checksums. Load joblib artifacts from a trusted project build. [Clean-package prediction](code/runs/revision_package_verification.json)
+Keep [`models_revised/`](code/models_revised/) together, including `CATBOOST_TEXT_SEQUENCE.cbm`, `REVIEW_TFIDF_LOGISTIC.joblib` and `metadata.json`. The loader verifies the artifact checksums. Load joblib artifacts from a trusted project build. [Clean-package prediction](code/runs/revision_package_verification.json)
 
 ### Use a saved baseline or run one fold
 

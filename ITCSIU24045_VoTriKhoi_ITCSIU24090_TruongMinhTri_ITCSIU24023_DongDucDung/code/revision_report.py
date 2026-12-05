@@ -77,11 +77,12 @@ class Paper:
     def sub(self, value):
         self.add(value, "sub")
 
-    def table(self, headers, values, weights, caption):
+    def table(self, headers, values, weights, caption, highlight_row=None):
         self.tables += 1
         self.add(f"<b>Table {self.tables}.</b> {caption}", "table_caption")
         matrix = [[Paragraph(escape(str(cell)), self.styles[style]) for cell in row]
-                  for row, style in [(headers, "header"), *((row, "cell") for row in values)]]
+                  for row, style in [(headers, "header"), *((row, "header" if i == highlight_row else "cell")
+                                                           for i, row in enumerate(values))]]
         table = Table(matrix, colWidths=[WIDTH * weight / sum(weights) for weight in weights], repeatRows=1,
                       hAlign="LEFT", spaceAfter=7)
         table.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), .7, INK),
@@ -100,7 +101,7 @@ class Paper:
         self.story.append(KeepTogether([image, Paragraph(f"<b>Figure {self.figures}.</b> {caption}", self.styles["chart"])]))
 
     def code(self, value):
-        self.story.append(Preformatted(value, self.styles["note"]))
+        self.story.append(Preformatted(value, self.styles["code"]))
 
     def build(self, output, title):
         def page(canvas, doc):
@@ -494,7 +495,7 @@ def report(code, output):
     p.add("The equivalent absolute-path command passes paths resolved for both ARFF files. Archived verification "
           "reconstructs scores in both input formats. Its 1,787 ARFF and 8,935 product predictions match across path styles. "
           "Fresh-process tests reload DECISIONTREE.model, CATBOOST.cbm, CATBOOST_PREFIXSPAN.cbm, XGBOOST.ubj and "
-          "XGBOOST_PREFIXSPAN.ubj. The revised model uses CATBOOST_REVISED.cbm with a text artifact and calibration metadata.")
+          "XGBOOST_PREFIXSPAN.ubj. The text-and-sequence model uses CATBOOST_TEXT_SEQUENCE.cbm with a text artifact and calibration metadata.")
     if (code / "models_weka/metadata.json").exists():
         best_model = read_json(code / "models_weka/metadata.json")
         p.add(f"The Weka screen's full-cohort export is <b>{escape(best_model['file'])}</b>. Its metadata records the "

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "CATBOOST_REVISED.cbm": "d30dd009fd83f4c5b18fb35d57dc933782e400311976de881e053ceaaee3ff60",
+    "CATBOOST_TEXT_SEQUENCE.cbm": "d30dd009fd83f4c5b18fb35d57dc933782e400311976de881e053ceaaee3ff60",
     "REVIEW_TFIDF_LOGISTIC.joblib": "2bbbccd19766a9b70346ff82e84c9ff7600ed0b2b3dfc7073e662f579606e33d"
   },
   "patterns": [

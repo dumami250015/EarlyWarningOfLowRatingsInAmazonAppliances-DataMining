@@ -1,0 +1,12 @@
+{
+  "category": "Gift Cards",
+  "source": "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/review_categories/Gift_Cards.jsonl.gz",
+  "raw_sha256": "e03a258ebd7b1e2591b09862aab65d3dcde9c300744d800aa1fbaf374b7c2340",
+  "source_rows": 152410,
+  "products": 459,
+  "risk": 41,
+  "delta_ap_ci": [
+    0.03182005824215651,
+    0.13603245337238049
+  ]
+}

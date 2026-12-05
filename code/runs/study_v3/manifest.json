@@ -1,0 +1,17 @@
+{
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "folds_sha256": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+  "raw_sha256": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+  "review_population": 2105948,
+  "background_reviews": 247047,
+  "repeats": 3,
+  "review_preparation_seconds": 254.45055800001137,
+  "repeat_seconds": [
+    1461.2855714999605,
+    1318.5268430999713,
+    1303.1822073999792
+  ],
+  "platform": "Windows-10-10.0.19045-SP0",
+  "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+  "baseline_verified": 17868
+}

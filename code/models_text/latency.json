@@ -1,0 +1,32 @@
+{
+  "cat_text": {
+    "bundle_load_ms": 38.38109999196604,
+    "warm_prediction_median_ms": 10.820550000062212,
+    "warm_prediction_p95_ms": 14.220255048712716,
+    "warmup": 5,
+    "trials": 40,
+    "example": {
+      "parent_asin": "DEMO-A",
+      "model": "cat_text",
+      "p_risk": 0.21505473093771788,
+      "policy": "cost",
+      "threshold": 0.24908093565923828,
+      "predicted_label": "NORMAL"
+    }
+  },
+  "log_text": {
+    "bundle_load_ms": 24.337499984540045,
+    "warm_prediction_median_ms": 11.040949990274385,
+    "warm_prediction_p95_ms": 13.341579999541864,
+    "warmup": 5,
+    "trials": 40,
+    "example": {
+      "parent_asin": "DEMO-A",
+      "model": "log_text",
+      "p_risk": 0.32041201575792855,
+      "policy": "cost",
+      "threshold": 0.25694911873734483,
+      "predicted_label": "RISK"
+    }
+  }
+}

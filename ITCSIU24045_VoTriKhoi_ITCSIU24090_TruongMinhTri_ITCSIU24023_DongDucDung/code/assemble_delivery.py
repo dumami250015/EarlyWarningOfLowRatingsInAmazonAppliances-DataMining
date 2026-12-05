@@ -18,6 +18,10 @@ PROGRAM = (
     "revision_data.py", "revision_features.py", "revision_experiment.py", "revision_weka.py",
     "revision_legacy_repeat.py", "revision_diagnostics.py", "revision_model.py", "revision_report.py",
     "assemble_delivery.py", "check_clean_install.py", "verify_revision_delivery.py",
+    "study_data.py", "study_features.py", "study_experiment.py", "study_weka.py",
+    "study_transfer.py", "study_embeddings.py", "study_figures.py", "study_model.py", "study_report.py", "study_merge.py",
+    "run.sh", "study_complaints.py", "study_v3.py", "study_v3_transfer.py", "study_v3_summary.py", "study_minilm.py",
+    "study_v3_external.py", "study_v3_report.py",
 )
 
 
@@ -45,7 +49,9 @@ def assemble(report, target):
         shutil.copytree(ROOT / "models", code / "models")
         (code / "runs").mkdir()
         for name in ("experiment_01", "experiment_tuned", "calendar_2021", "neural_comparison",
-                     "revision_cv", "revision_weka", "revision_calendar", "revision_diagnostics", "revision_legacy"):
+                     "revision_cv", "revision_weka", "revision_calendar", "revision_diagnostics", "revision_legacy",
+                     "study_cv", "study_weka", "study_transfer", "study_embeddings", "study_figures",
+                     "study_v3", "study_v3_weka", "study_v3_transfer", "study_v3_minilm", "study_v3_external"):
             source = ROOT / "runs" / name
             if source.is_dir():
                 shutil.copytree(source, code / "runs" / name)
@@ -56,6 +62,9 @@ def assemble(report, target):
             shutil.copy2(ROOT / "data/revision_demo.json", code / "data/revision_demo.json")
         if (ROOT / "models_weka").is_dir():
             shutil.copytree(ROOT / "models_weka", code / "models_weka")
+        if (ROOT / "models_text").is_dir():
+            shutil.copytree(ROOT / "models_text", code / "models_text")
+            shutil.copy2(ROOT / "data/demo_text_history.json", code / "data/demo_text_history.json")
         if (ROOT / "runs/revision_package_verification.json").is_file():
             shutil.copy2(ROOT / "runs/revision_package_verification.json", code / "runs/revision_package_verification.json")
         shutil.copy2(ROOT / "runs" / "verification.json", code / "runs" / "verification.json")

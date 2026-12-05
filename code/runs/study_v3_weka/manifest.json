@@ -1,0 +1,189 @@
+{
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "python-weka-wrapper3": "0.3.3",
+      "JPype1": "1.6.0"
+    },
+    "java": "17.0.4.1",
+    "weka": "3.9.7",
+    "j48_options": [
+      "-C",
+      "0.25",
+      "-M",
+      "2"
+    ]
+  },
+  "complete": true,
+  "inner_folds": 3,
+  "folds_sha256": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+  "options": {
+    "j48_20": [
+      "trees.J48",
+      [
+        "-C",
+        ".1",
+        "-M",
+        "20",
+        "-A"
+      ]
+    ],
+    "j48_60": [
+      "trees.J48",
+      [
+        "-C",
+        ".2",
+        "-M",
+        "60",
+        "-A"
+      ]
+    ],
+    "rf_depth6": [
+      "trees.RandomForest",
+      [
+        "-I",
+        "150",
+        "-depth",
+        "6",
+        "-M",
+        "20",
+        "-num-slots",
+        "2"
+      ]
+    ],
+    "rf_depth9": [
+      "trees.RandomForest",
+      [
+        "-I",
+        "200",
+        "-depth",
+        "9",
+        "-M",
+        "25",
+        "-num-slots",
+        "2"
+      ]
+    ],
+    "logistic_ridge": [
+      "functions.Logistic",
+      [
+        "-R",
+        ".1"
+      ]
+    ],
+    "simple_logistic": [
+      "functions.SimpleLogistic",
+      [
+        "-I",
+        "30"
+      ]
+    ],
+    "bagging": [
+      "meta.Bagging",
+      [
+        "-I",
+        "80",
+        "-num-slots",
+        "2",
+        "-W",
+        "weka.classifiers.trees.REPTree",
+        "--",
+        "-M",
+        "20"
+      ]
+    ],
+    "bagging_j48": [
+      "meta.Bagging",
+      [
+        "-I",
+        "40",
+        "-num-slots",
+        "2",
+        "-W",
+        "weka.classifiers.trees.J48",
+        "--",
+        "-C",
+        ".1",
+        "-M",
+        "20",
+        "-A"
+      ]
+    ],
+    "adaboost_120": [
+      "meta.AdaBoostM1",
+      [
+        "-I",
+        "120"
+      ]
+    ],
+    "logitboost_100": [
+      "meta.LogitBoost",
+      [
+        "-I",
+        "100",
+        "-H",
+        ".1"
+      ]
+    ],
+    "logistic": [
+      "functions.Logistic",
+      []
+    ]
+  },
+  "inner_candidates": [
+    "j48_20",
+    "j48_60",
+    "logistic_ridge",
+    "simple_logistic",
+    "logistic"
+  ],
+  "outer_candidates": [
+    "j48_20",
+    "j48_60",
+    "logistic_ridge",
+    "simple_logistic",
+    "logistic",
+    "rf_depth6",
+    "bagging_j48"
+  ],
+  "step2_artifact": {
+    "candidate": "j48_60",
+    "file": "DECISIONTREE.model",
+    "sha256": "10c970747895a5cef4873dc83e4b45bfa76764bbd50c3f36f5c38500a6922280",
+    "demo_scores": [
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727
+    ]
+  },
+  "tree": {
+    "leaves": 3,
+    "depth": 2,
+    "first_rules": [
+      "low_ratio <= 0.2: NORMAL (14939.0/1893.0)",
+      "low_ratio > 0.2",
+      "|   mean_rating <= 3.2: RISK (1160.0/357.0)",
+      "|   mean_rating > 3.2: NORMAL (1769.0/670.0)"
+    ]
+  },
+  "logistic_artifact": {
+    "candidate": "simple_logistic",
+    "file": "WEKA_LOGISTIC.model",
+    "sha256": "90ff1754ee5d1770d44cc5a1a901b4eab76d154a5a53585f032c3ee657cb89df",
+    "demo_scores": [
+      0.06314740391821944,
+      0.10653419945170348,
+      0.059486053396916413,
+      0.15098458875858203,
+      0.27007763917453464
+    ]
+  }
+}

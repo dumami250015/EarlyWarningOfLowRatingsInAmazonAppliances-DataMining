@@ -1,0 +1,28 @@
+{
+  "products": 17868,
+  "fold_model_metrics_rebuilt": 210,
+  "models": [
+    "binomial_base",
+    "binomial_partial",
+    "binomial_text",
+    "blend",
+    "cat_base",
+    "cat_context",
+    "cat_text",
+    "cat_text_catalog",
+    "cat_text_rich_sequence",
+    "cat_text_tuned",
+    "j48",
+    "log_base",
+    "log_context",
+    "log_text",
+    "low_specialist",
+    "ordinal_prior",
+    "text_all",
+    "text_four_channels",
+    "text_only",
+    "text_review_level",
+    "text_word_char"
+  ],
+  "paired_repeats_complete": true
+}

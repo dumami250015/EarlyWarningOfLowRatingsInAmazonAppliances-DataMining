@@ -1,0 +1,102 @@
+[
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-01",
+    "rating": 5,
+    "timestamp": 1700000000000,
+    "title": "Easy install",
+    "text": "Easy install.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-02",
+    "rating": 5,
+    "timestamp": 1700086400000,
+    "title": "Works well",
+    "text": "Works well.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-03",
+    "rating": 4,
+    "timestamp": 1700172800000,
+    "title": "Fits the model",
+    "text": "Fits the model.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-04",
+    "rating": 5,
+    "timestamp": 1700259200000,
+    "title": "Replacement part",
+    "text": "Replacement part.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-05",
+    "rating": 3,
+    "timestamp": 1700345600000,
+    "title": "Average experience",
+    "text": "Average experience.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-06",
+    "rating": 5,
+    "timestamp": 1700432000000,
+    "title": "Reliable operation",
+    "text": "Reliable operation.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-07",
+    "rating": 4,
+    "timestamp": 1700518400000,
+    "title": "Good fit",
+    "text": "Good fit.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-A",
+    "user_id": "DEMO-USER-08",
+    "rating": 2,
+    "timestamp": 1700604800000,
+    "title": "Stopped working",
+    "text": "Stopped working.",
+    "verified_purchase": true
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-B",
+    "user_id": "DEMO-USER-09",
+    "rating": 5,
+    "timestamp": 1700691200000,
+    "title": "Worked again",
+    "text": "Worked again.",
+    "verified_purchase": false
+  },
+  {
+    "parent_asin": "DEMO-A",
+    "asin": "VARIANT-B",
+    "user_id": "DEMO-USER-10",
+    "rating": 1,
+    "timestamp": 1700777600000,
+    "title": "Failed after installation",
+    "text": "Failed after installation.",
+    "verified_purchase": false
+  }
+]

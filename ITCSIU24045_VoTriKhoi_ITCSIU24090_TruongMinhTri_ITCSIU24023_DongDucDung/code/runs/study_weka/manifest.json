@@ -1,0 +1,133 @@
+{
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "python-weka-wrapper3": "0.3.3",
+      "JPype1": "1.6.0"
+    },
+    "java": "17.0.4.1",
+    "weka": "3.9.7",
+    "j48_options": [
+      "-C",
+      "0.25",
+      "-M",
+      "2"
+    ]
+  },
+  "complete": true,
+  "folds_sha256": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+  "options": {
+    "j48_20": [
+      "trees.J48",
+      [
+        "-C",
+        ".1",
+        "-M",
+        "20",
+        "-A"
+      ]
+    ],
+    "j48_60": [
+      "trees.J48",
+      [
+        "-C",
+        ".2",
+        "-M",
+        "60",
+        "-A"
+      ]
+    ],
+    "rf_depth6": [
+      "trees.RandomForest",
+      [
+        "-I",
+        "150",
+        "-depth",
+        "6",
+        "-M",
+        "20",
+        "-num-slots",
+        "2"
+      ]
+    ],
+    "rf_depth9": [
+      "trees.RandomForest",
+      [
+        "-I",
+        "200",
+        "-depth",
+        "9",
+        "-M",
+        "25",
+        "-num-slots",
+        "2"
+      ]
+    ],
+    "logistic_ridge": [
+      "functions.Logistic",
+      [
+        "-R",
+        ".1"
+      ]
+    ],
+    "simple_logistic": [
+      "functions.SimpleLogistic",
+      [
+        "-I",
+        "30"
+      ]
+    ],
+    "bagging": [
+      "meta.Bagging",
+      [
+        "-I",
+        "80",
+        "-num-slots",
+        "2",
+        "-W",
+        "weka.classifiers.trees.REPTree",
+        "--",
+        "-M",
+        "20"
+      ]
+    ],
+    "adaboost_120": [
+      "meta.AdaBoostM1",
+      [
+        "-I",
+        "120"
+      ]
+    ],
+    "logitboost_100": [
+      "meta.LogitBoost",
+      [
+        "-I",
+        "100",
+        "-H",
+        ".1"
+      ]
+    ],
+    "logistic": [
+      "functions.Logistic",
+      []
+    ]
+  },
+  "step2_artifact": {
+    "candidate": "j48_20",
+    "file": "DECISIONTREE.model",
+    "sha256": "14c1bbd4d24a764c771b6c0255362a6f6c38c3c25863ae628be55b0070f05dc7",
+    "demo_scores": [
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727,
+      0.12676527675523727
+    ]
+  }
+}
