@@ -1,0 +1,79 @@
+{
+  "platform": "Linux",
+  "python": "3.11.14",
+  "relative_absolute_prediction_match": true,
+  "relative_absolute_queue_match": true,
+  "split_paths": {
+    "arff": {
+      "n": 1787,
+      "predictions_sha256": "2d7a03860de2eee9119b22b23d6db064113596a7efa192ae3cf7d925bbbc4cef"
+    },
+    "products": {
+      "n": 1787,
+      "predictions_sha256": "4959f09338fa2b311ae7619bb0ef42d5ec404910b73d49618d2b669f1b1679eb"
+    }
+  },
+  "linux_executed": true,
+  "shell_check": {
+    "platform": "Linux",
+    "n": 1787,
+    "predictions_sha256": "2d7a03860de2eee9119b22b23d6db064113596a7efa192ae3cf7d925bbbc4cef"
+  },
+  "prediction": {
+    "parent_asin": "DEMO-A",
+    "model": "log_text",
+    "p_risk": 0.37178928498377545,
+    "policy": "cost",
+    "threshold": 0.25,
+    "predicted_label": "RISK"
+  },
+  "queue": {
+    "model": "log_text",
+    "limit": 1,
+    "policy": "cost",
+    "threshold": 0.25,
+    "scored": 2,
+    "selected": 1,
+    "items": [
+      {
+        "rank": 1,
+        "parent_asin": "DEMO-A",
+        "p_risk": 0.37178928498377545,
+        "selected": true
+      },
+      {
+        "rank": 2,
+        "parent_asin": "DEMO-B",
+        "p_risk": 0.37178928498377545,
+        "selected": false
+      }
+    ]
+  },
+  "weka": {
+    "tree": {
+      "parent_asin": "DEMO-A",
+      "model": "j48_60",
+      "p_risk": 0.12676527675523727,
+      "threshold": 0.5,
+      "predicted_label": "NORMAL"
+    },
+    "logistic": {
+      "parent_asin": "DEMO-A",
+      "model": "simple_logistic",
+      "p_risk": 0.31580135228630385,
+      "threshold": 0.5,
+      "predicted_label": "NORMAL"
+    }
+  },
+  "inputs": {
+    "runs/study_v5/deployment/metadata.json": "2fb6893f5b1f0147ba8ef71e9081f1b2c20d95f96e2caa3d70056507b4a3de25",
+    "runs/study_v3_weka/DECISIONTREE.model": "10c970747895a5cef4873dc83e4b45bfa76764bbd50c3f36f5c38500a6922280",
+    "runs/study_v3_weka/WEKA_LOGISTIC.model": "90ff1754ee5d1770d44cc5a1a901b4eab76d154a5a53585f032c3ee657cb89df",
+    "runs/experiment_01/fold_01/train_base.arff": "a0012736f34d05e219c6e3194af14c8e8cafd67553db8021930415bc1de0ee69",
+    "runs/experiment_01/fold_01/test_base.arff": "959f61f8ebbaf50a88f24c3cbdb8ba179aa07f49705d40b46bd1eeaf5e653208",
+    "runs/experiment_01/fold_01/train_products.csv.gz": "9a234818b680eeefff2aca46e748cc772cc769cdd401eb70a78bc77659945078",
+    "runs/experiment_01/fold_01/test_products.csv.gz": "e42f9a6ec0bcee4dfc5ac8cc0650fafae6462b1d52f0265b0139bac0f42ac1bc",
+    "data/demo_text_history.json": "906fb3b2871aae2906b8996c9542a43522a5b74addaa76b27a71df8280ebee03"
+  },
+  "intermediate_weka_sha256": "5f32a11713094751e0c46e03a277580895cefb188a1f9ea34c8566649d905b3d"
+}

@@ -18,6 +18,7 @@ from revision_data import text_field
 from revision_experiment import ROOT, csv_out, read_rows
 
 META_URL = "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw/meta_categories/meta_Appliances.jsonl.gz"
+META_SHA256 = "5a94cffb9ec3be23e42b99643fcab5f48160b3c7a53835451c4457aadcdf9365"
 
 
 def fetch_meta(path):

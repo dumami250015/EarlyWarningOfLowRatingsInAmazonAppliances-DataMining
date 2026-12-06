@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "product_schema_version": 1,
+  "products_file": "products.csv.gz",
+  "products_sha256": "f6ad37d8b8b7019af20bb87ff58cc84fc30059e94a55c38c71e317fe16da3ca0",
+  "raw_file": "reviews.jsonl",
+  "raw_bytes": 45615,
+  "raw_sha256": "90f1775deaf201a4aaef4d044c73452602fd37c15bdb77233a7d37790d5c0a4c",
+  "source_url": null,
+  "revision": null,
+  "source_config": {
+    "timestamp_field": "timestamp",
+    "timestamp_unit": "ms",
+    "timestamp_min_utc": "1996-01-01T00:00:00Z",
+    "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z"
+  },
+  "sample_rule": [
+    10,
+    5,
+    2
+  ]
+}

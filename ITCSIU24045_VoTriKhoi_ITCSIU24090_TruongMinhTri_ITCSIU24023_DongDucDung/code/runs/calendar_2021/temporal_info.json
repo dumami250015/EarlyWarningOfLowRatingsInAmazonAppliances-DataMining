@@ -1,6 +1,0 @@
-{
-  "cutoff_utc": "2021-01-01T00:00:00Z",
-  "train_products": 11430,
-  "test_products": 4861,
-  "crossing_products": 1577
-}

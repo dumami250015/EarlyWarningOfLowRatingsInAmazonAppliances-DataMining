@@ -1,0 +1,22 @@
+{
+  "part": "minilm",
+  "seconds": 530.1551296999678,
+  "encode_seconds": 309.8832993999822,
+  "max_tokens": 64,
+  "median_tokens": 62.0,
+  "review_token_quota": 6,
+  "repository": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "encoder_sha256": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+  "tokenizer_sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "runs/study_v3_minilm/manifest.json": "430d54d8fc68a2a1c5e315fe51f3c3d61f89e3e0b23ef8dc6ab4cc522ff2e1fa"
+  },
+  "outputs": {
+    "scores.csv": "4c09b9975afd830d9f86385a8518e77ee0111cf6bb5f01ed08fe423dad9841bf",
+    "folds.csv": "bc0551d1076b6fc2f0f34a4e2089d399718377d58bdb9a3bad251626bff6b656",
+    "intervals.csv": "5fd9b4a1650af3286609097e5eb0439ecf8455782aae6cc0a88d5ff14500a444"
+  }
+}

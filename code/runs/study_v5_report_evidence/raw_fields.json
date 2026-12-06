@@ -1,0 +1,34 @@
+{
+  "raw_rows": 2128605,
+  "raw_sha256": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+  "field_occurrences": {
+    "asin": 2128605,
+    "helpful_vote": 2128605,
+    "images": 2128605,
+    "parent_asin": 2128605,
+    "rating": 2128605,
+    "text": 2128605,
+    "timestamp": 2128605,
+    "title": 2128605,
+    "user_id": 2128605,
+    "verified_purchase": 2128605
+  },
+  "missing_and_blank": {
+    "title_missing": 0,
+    "title_blank": 0,
+    "text_missing": 0,
+    "text_blank": 2065
+  },
+  "verification": {
+    "yes": 2040064,
+    "no": 88541,
+    "unknown": 0
+  },
+  "stars": {
+    "1": 250453,
+    "2": 79664,
+    "3": 104047,
+    "4": 208216,
+    "5": 1486225
+  }
+}

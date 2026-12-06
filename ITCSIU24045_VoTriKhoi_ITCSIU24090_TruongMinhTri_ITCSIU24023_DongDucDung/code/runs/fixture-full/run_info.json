@@ -1,0 +1,106 @@
+{
+  "mode": "cv",
+  "complete_cv": true,
+  "training_policy": "fixed_v1",
+  "products_sha256": "f6ad37d8b8b7019af20bb87ff58cc84fc30059e94a55c38c71e317fe16da3ca0",
+  "folds_sha256": "930b856f0c418e2667496a42a14543bef47eb4b309cea030c0dfc0cd84a34995",
+  "source_folds_sha256": "930b856f0c418e2667496a42a14543bef47eb4b309cea030c0dfc0cd84a34995",
+  "n_products": 20,
+  "compute_wall_ms": 7211.854499997571,
+  "schema_version": 1,
+  "models": [
+    "j48",
+    "catboost",
+    "catboost_prefixspan",
+    "xgboost",
+    "xgboost_prefixspan"
+  ],
+  "folds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "config": {
+    "timestamp_field": "timestamp",
+    "timestamp_unit": "ms",
+    "timestamp_min_utc": "1996-01-01T00:00:00Z",
+    "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z",
+    "history_count": 10,
+    "future_count": 5,
+    "risk_min_low_count": 2,
+    "folds": 10,
+    "split_seed": 42,
+    "risk_threshold": 0.5,
+    "sqlite_batch_size": 10000,
+    "weka": {
+      "max_heap_size": "512m"
+    },
+    "prefixspan": {
+      "min_support": 0.05,
+      "min_length": 2,
+      "max_length": 3
+    },
+    "catboost": {
+      "iterations": 300,
+      "depth": 4,
+      "learning_rate": 0.05,
+      "loss_function": "Logloss",
+      "task_type": "CPU",
+      "thread_count": 2,
+      "random_seed": 42,
+      "allow_writing_files": false,
+      "verbose": false
+    },
+    "xgboost": {
+      "n_estimators": 300,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "objective": "binary:logistic",
+      "eval_metric": "logloss",
+      "tree_method": "hist",
+      "device": "cpu",
+      "n_jobs": 2,
+      "random_state": 42
+    }
+  },
+  "config_sha256": "84a442aaac95c6ad1ef04219e491856df6605270c1d678533aa860227d93d9a1",
+  "environment": {
+    "python": "3.11.0",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "sqlite": "3.38.4",
+    "packages": {
+      "numpy": "1.26.4",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.8",
+      "catboost": "1.2.10",
+      "xgboost": "3.2.0",
+      "python-weka-wrapper3": "0.3.3",
+      "JPype1": "1.6.0"
+    },
+    "java": "25.0.4.1",
+    "weka": "3.9.7",
+    "j48_options": [
+      "-C",
+      "0.25",
+      "-M",
+      "2"
+    ]
+  },
+  "result_sha256": {
+    "predictions.csv": "60e5631553a908f6d315d499de6d2e1216dd9bd11a306cf8572f8180a99caa60",
+    "metrics_by_fold.csv": "068acaaf18493889521ad90b9615792530dfc28ff9b8499c5235794851104530",
+    "stage_times_by_fold.csv": "91d1236198d9b928bccf6de3038619f603d8498c93262cc79b4d6f2b0acab4b5",
+    "summary.csv": "cd8336f9702d3e2e6978ca33fcda445c02cd40752e313f3f3a3da8e2cd14a951",
+    "paired_deltas.csv": "cc3be45ef9d0936148256ae15e44c6856940601c16f2591555c25e1f068fe287",
+    "folds.csv": "930b856f0c418e2667496a42a14543bef47eb4b309cea030c0dfc0cd84a34995"
+  },
+  "timing_scope": "CPU sequential folds; Weka row inference, boosting batch inference; shared stages separate"
+}

@@ -1,0 +1,12 @@
+{
+  "analysis": "learning",
+  "seconds": 554.4923533000401,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045"
+  },
+  "files": {
+    "learning.csv": "390d702f7b036fe4c3875efa970a7658eea40d2e4782e5627c41b8e27e241b5b",
+    "fit_sensitivity.csv": "0c8ed83a3fc83864bba1542c87cecc709ead243b74cb9db783b7c4ec0e36b922"
+  }
+}

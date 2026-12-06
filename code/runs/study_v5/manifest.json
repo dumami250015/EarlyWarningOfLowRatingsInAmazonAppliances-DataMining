@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "windows": [
+    [
+      2016,
+      2017
+    ],
+    [
+      2017,
+      2018
+    ],
+    [
+      2018,
+      2019
+    ],
+    [
+      2019,
+      2020
+    ],
+    [
+      2020,
+      2021
+    ],
+    [
+      2021,
+      2022
+    ],
+    [
+      2022,
+      null
+    ]
+  ],
+  "seed": 42,
+  "outer_oof_folds": 5,
+  "draws": 1000,
+  "weight_grid": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "weight_tolerance": 0.001,
+  "promotion_ap": 0.003,
+  "cost_ratio": 3,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "data/prepared/product_dates.csv": "ff1c011a0caa1cc27e66627eaca8fc71507f662734b1f895320a25f86e184f31",
+    "data/prepared/data_profile.json": "feee2ca16c3d88c486d3271ea1d6c30e3d0c6b93af7f9e40e7ee4e6af99bb009",
+    "data/prepared/source_manifest.json": "a034d5d5a165f939e345200efd14aa623f1aa865c599315868a1b6845ab35fb6",
+    "runs/study_v3_transfer/manifest.json": "6ce3b627afb4789965e50dab480463d3058df0f3fac980c5836f3922a2aa77c2",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "models_text/metadata.json": "30b358217639b1ff9415011fd0fd90b605ff066b92c89551058ce157d3ed9a4e"
+  },
+  "fit_workspaces": {
+    "data/revision_workspace/profile.json": "3bfd3b03dd21dab2c7c56f5263b33175afcc67c1044932967e15740914bbbfba",
+    "data/revision_workspace/history_context.csv": "e3c32632fdbb780e221a41db7c0723062a6136cdb43d3189a26b291e57010b2d",
+    "data/revision_workspace/outcomes.csv": "0a54bd01cb8ef33acb0b42591eac708d20109fc53232a4744e93d18ae52dbad2",
+    "data/revision_workspace/unlabeled.csv": "161b56a653f87e6eb9f3923e8c478dd53585cf34a99daf5cbdc9b3078fd42761",
+    "data/study_workspace/manifest.json": "821b15983af9efafc9a2653e4b3eb34b69a12cd0dbd0cbf7853de72a493a6a59",
+    "data/study_workspace/reviews.jsonl.gz": "f209c32728a927c121fa27c2693d143c128fc952256946b4fbc17ef2fd1d32a6",
+    "data/study_workspace/partial_outcomes.csv": "3ed85a7a9709c789ca27134a32d418c03efc0219c39ea38c375490052485f4b4"
+  },
+  "files": {
+    "cohorts.csv": "60f1ed937ecc910ae9ea979fc92df986b2ee4bd7bd9264f19de63c6785592425",
+    "weights.csv": "b38eb5ec2fcb8a4f2e45d6a835c682ac8785f37efeaf18f0ae7246ced267daef",
+    "oof.csv": "c3250f16238ecd49eb5d7fd772d95e04b93a882205c85b9c4493bbd38c701027",
+    "validation.csv": "a84839b523c47323301e57e42b3403f09c1e064bf60f33d38919911d69c7bcc3",
+    "test.csv": "64f74072d9ce4050688098d7b8d9ab716d2cf4ee4330cd90dae5b712e5cc9b57",
+    "metrics.csv": "d0de00222e143fab3715c527cc57398fb8d01c7baf50c779706251f56da8d310",
+    "intervals.csv": "6876fcbce071873313247f2a159a44e5a15a324f6b95521297605791e3bf3bc5",
+    "test_weight_curve.csv": "5095aeaf7ee2fb48755c694e0e00a2de9cf2896512bce0932033a21fc0bbc6f4",
+    "coverage.json": "e6aa833bfb647b687c49a6bc961ff4174b9d5ee767b05dbaa6fbaf9a99dd05d7",
+    "deployment_validation.csv": "776390be9ee54091aaf009f3a2db2f39a1fbf0c9e2364bb43a17ad90849a41c1",
+    "deployment/metadata.json": "2fb6893f5b1f0147ba8ef71e9081f1b2c20d95f96e2caa3d70056507b4a3de25",
+    "deployment/LOGISTIC_TEXT.joblib": "6a81998cc89805bdf9fa5a775101252f8b0251906d3d1570dd37308d7a12132d",
+    "deployment/REVIEW_TEXT_STACK.joblib": "751015d7f4bb6ea62b01cb46ba8f16a3e833b24e153d3883ce4b8c1139adc5e9"
+  },
+  "seconds": 394.6653628999484
+}

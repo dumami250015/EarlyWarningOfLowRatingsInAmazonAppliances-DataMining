@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "data/prepared/data_profile.json": "feee2ca16c3d88c486d3271ea1d6c30e3d0c6b93af7f9e40e7ee4e6af99bb009",
+    "data/prepared/source_manifest.json": "a034d5d5a165f939e345200efd14aa623f1aa865c599315868a1b6845ab35fb6",
+    "runs/study_v3_weka/metrics.csv": "f3dddcb0cd29633fe924d86da4c9438a328947d5978502960e43b4e751725aba",
+    "runs/study_v3_weka/selection.csv": "d08646ef95a000a2f542371a03070d2dfb2ad5c6cb974ffd14bfa312ba9daccf",
+    "runs/study_v5_replay/intermediate_tree.csv": "db11d10a42cd58189c427e25038be86102483d530d2660f5c7e584d23ce5b423"
+  },
+  "outputs": {
+    "raw_fields.json": "791c97046167a2ff6b5bd81a2c53f10ab92a8230745c9e302c00e30651767da3",
+    "weka_folds.csv": "eebd1fcb556281df383244dd51cfd49d5237e34a66bae30ef802d9145c9fbde2"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "recommended": "log_text",
+  "products_sha256": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+  "fit_t15_before_ms": 1640995200000,
+  "as_of_ms": 1694536157016,
+  "fit_n": 14317,
+  "validation_n": 2247,
+  "fit_cohort": {
+    "origin": "deployment",
+    "split": "fit",
+    "n": 14317,
+    "risk": 2473,
+    "t10_first": 1115216961000,
+    "t10_last": 1640459422524,
+    "t15_last": 1640988973798,
+    "parents_sha256": "959a6e507f5c97e4d0563de870c84692a3f2cf1744acf5a60f7fc294b87306e3"
+  },
+  "validation_cohort": {
+    "origin": "deployment",
+    "split": "validation",
+    "n": 2247,
+    "risk": 548,
+    "t10_first": 1641058890855,
+    "t10_last": 1689287779872,
+    "t15_last": 1693678643052,
+    "parents_sha256": "2662732cf5af2d2e6ba67455dc9e4f87bf3eefd9a28c6c946bc40c6d363129d2"
+  },
+  "logistic_c": 0.5,
+  "text_c": 0.5,
+  "text_min_df": 3,
+  "stack_seconds": 29.171097800019197,
+  "sigmoid": {
+    "slope": 1.0902780233366933,
+    "intercept": 0.29610279680513474
+  },
+  "thresholds": {
+    "log_text": {
+      "cost": 0.25,
+      "half": 0.5,
+      "f2": 0.13263013172405191
+    }
+  },
+  "checksums": {
+    "LOGISTIC_TEXT.joblib": "6a81998cc89805bdf9fa5a775101252f8b0251906d3d1570dd37308d7a12132d",
+    "REVIEW_TEXT_STACK.joblib": "751015d7f4bb6ea62b01cb46ba8f16a3e833b24e153d3883ce4b8c1139adc5e9"
+  }
+}

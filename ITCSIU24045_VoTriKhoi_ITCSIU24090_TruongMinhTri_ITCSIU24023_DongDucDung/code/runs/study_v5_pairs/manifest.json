@@ -1,0 +1,12 @@
+{
+  "analysis": "pairs",
+  "seconds": 12.603753199975472,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "runs/study_v5/test.csv": "64f74072d9ce4050688098d7b8d9ab716d2cf4ee4330cd90dae5b712e5cc9b57"
+  },
+  "files": {
+    "lean.csv": "80c66fa59adfcf3b71c49a6ffe0cdb891e64317fe83551be54d34fd6f6debb2c"
+  }
+}

@@ -23,12 +23,18 @@ GIFT_CARDS_URL = "https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/r
 GIFT_CARDS_SHA256 = "e03a258ebd7b1e2591b09862aab65d3dcde9c300744d800aa1fbaf374b7c2340"
 
 
+def gift_cards_source(code):
+    bundled = code / "data/raw/Gift_Cards.jsonl.gz"
+    return bundled if bundled.exists() else code / "data/study_workspace/Gift_Cards.jsonl.gz"
+
+
 def run(code, dest):
     prepared = code / "data/prepared"
     training = read_products(prepared / "products.csv.gz")
     appliances = {r.parent_asin for r in training}
-    raw = code / "data/study_workspace/Gift_Cards.jsonl.gz"
+    raw = gift_cards_source(code)
     if not raw.exists():
+        raw.parent.mkdir(parents=True, exist_ok=True)
         partial = raw.with_suffix(".pending")
         with urlopen(GIFT_CARDS_URL, timeout=90) as response, partial.open("wb") as stream:
             shutil.copyfileobj(response, stream)

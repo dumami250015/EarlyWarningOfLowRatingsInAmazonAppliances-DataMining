@@ -1,0 +1,121 @@
+{
+  "raw_sha256": "d9dd03aa9be0c8e6fea66d8ce99a7e5b359e272d6323186c1aa80f6d36af1dab",
+  "scored": 5474,
+  "zero_followup": 1365,
+  "zero_followup_cost_alerts": 524,
+  "top_10": [
+    {
+      "parent_asin": "B0058CS4T4",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 989.2423958333334,
+      "p_risk": 0.9825060571694434,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B00PI74IIA",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 1777.8251682291666,
+      "p_risk": 0.9822750509281765,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B000UW017A",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 3034.7685080787037,
+      "p_risk": 0.9800811647910321,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B077YR8TZV",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 1133.8995899074075,
+      "p_risk": 0.9775595260302774,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B00VGDUDZ2",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 1888.9793403819444,
+      "p_risk": 0.9759725667907283,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B002OBLEX0",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 2416.222734363426,
+      "p_risk": 0.9749563282008521,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B00ZRZB4V2",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 1448.4294813425927,
+      "p_risk": 0.9749022987486672,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B07Y8RKQ9W",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 855.2020668171297,
+      "p_risk": 0.9748125336410776,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B01HFCVU9K",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 2038.4906584837963,
+      "p_risk": 0.9740258735715361,
+      "at_cost_cutoff": true
+    },
+    {
+      "parent_asin": "B000ZIKTGC",
+      "observed": 0,
+      "confirmed_low": 0,
+      "span_days": 1852.0888425925925,
+      "p_risk": 0.9737490200146109,
+      "at_cost_cutoff": true
+    }
+  ],
+  "matched_exposures": [
+    {
+      "exposure": 1,
+      "n": 1172,
+      "confirmed": 0,
+      "auc": null
+    },
+    {
+      "exposure": 2,
+      "n": 1087,
+      "confirmed": 103,
+      "auc": 0.8446108611571552
+    },
+    {
+      "exposure": 3,
+      "n": 971,
+      "confirmed": 168,
+      "auc": 0.8097536025618217
+    },
+    {
+      "exposure": 4,
+      "n": 879,
+      "confirmed": 208,
+      "auc": 0.7985713057434369
+    }
+  ],
+  "incomplete_median_span_days": 694.3104432060186,
+  "complete_median_span_days": 280.1874549884259,
+  "incomplete_median_numeric_probability": 0.14824552374174033,
+  "complete_median_numeric_probability": 0.11934438241245544,
+  "median_warm_ms": 13.347100000828505,
+  "p95_warm_ms": 22.19691002101171,
+  "bundle_metadata_sha256": "2fb6893f5b1f0147ba8ef71e9081f1b2c20d95f96e2caa3d70056507b4a3de25"
+}

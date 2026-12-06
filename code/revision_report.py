@@ -10,7 +10,7 @@ from statistics import mean
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import Image, KeepTogether, Paragraph, Preformatted, SimpleDocTemplate, Table, TableStyle
 
-from build_report import INK, MARGIN, MEMBERS, WIDTH, fmt, percent, rows, read_json, setup_fonts, small_caps
+from build_report import INK, MEMBERS, WIDTH, fmt, percent, rows, read_json, setup_fonts, small_caps
 from data_io import read_products
 
 ROOT = Path(__file__).resolve().parent
@@ -62,6 +62,8 @@ REFERENCES = (
 
 
 class Paper:
+    width = WIDTH
+
     def __init__(self):
         self.story = []
         self.styles = setup_fonts()
@@ -83,7 +85,7 @@ class Paper:
         matrix = [[Paragraph(escape(str(cell)), self.styles[style]) for cell in row]
                   for row, style in [(headers, "header"), *((row, "header" if i == highlight_row else "cell")
                                                            for i, row in enumerate(values))]]
-        table = Table(matrix, colWidths=[WIDTH * weight / sum(weights) for weight in weights], repeatRows=1,
+        table = Table(matrix, colWidths=[self.width * weight / sum(weights) for weight in weights], repeatRows=1,
                       hAlign="LEFT", spaceAfter=7)
         table.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), .7, INK),
                                    ("LINEBELOW", (0, 0), (-1, 0), .4, INK),
@@ -96,22 +98,23 @@ class Paper:
     def figure(self, path, caption):
         self.figures += 1
         image = Image(str(path))
-        image.drawHeight *= WIDTH / image.drawWidth
-        image.drawWidth = WIDTH
+        image.drawHeight *= self.width / image.drawWidth
+        image.drawWidth = self.width
         self.story.append(KeepTogether([image, Paragraph(f"<b>Figure {self.figures}.</b> {caption}", self.styles["chart"])]))
 
     def code(self, value):
         self.story.append(Preformatted(value, self.styles["code"]))
 
     def build(self, output, title):
+        margin = (letter[0] - self.width - 12) / 2
         def page(canvas, doc):
             canvas.setFont("ReportText", 9)
             canvas.setStrokeColor(INK)
-            canvas.drawString(MARGIN + 6, letter[1] - 41, "Data Mining Project Report | IT160IU | Fall 2026")
-            canvas.line(MARGIN + 6, letter[1] - 46, MARGIN + 6 + WIDTH, letter[1] - 46)
+            canvas.drawString(margin + 6, letter[1] - 41, "Data Mining Project Report | IT160IU | Fall 2026")
+            canvas.line(margin + 6, letter[1] - 46, margin + 6 + self.width, letter[1] - 46)
             canvas.drawCentredString(letter[0] / 2, 30, str(doc.page))
 
-        doc = SimpleDocTemplate(str(output), pagesize=letter, leftMargin=MARGIN, rightMargin=MARGIN,
+        doc = SimpleDocTemplate(str(output), pagesize=letter, leftMargin=margin, rightMargin=margin,
                                 topMargin=60, bottomMargin=47, title=title,
                                 author=", ".join(name for name, _ in MEMBERS))
         doc.build(self.story, onFirstPage=page, onLaterPages=page)

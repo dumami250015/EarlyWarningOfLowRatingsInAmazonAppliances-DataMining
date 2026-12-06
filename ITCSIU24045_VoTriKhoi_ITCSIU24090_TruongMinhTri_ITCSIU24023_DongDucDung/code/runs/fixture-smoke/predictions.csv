@@ -1,0 +1,11 @@
+fold_id,parent_asin,model,y_true,y_pred,p_risk
+1,NORMAL-04,j48,0,0,0.0
+1,RISK-01,j48,1,1,1.0
+1,NORMAL-04,catboost,0,0,0.002679737873569199
+1,RISK-01,catboost,1,1,0.9973202621264308
+1,NORMAL-04,catboost_prefixspan,0,0,0.002679737873569199
+1,RISK-01,catboost_prefixspan,1,1,0.9973202621264308
+1,NORMAL-04,xgboost,0,0,0.12479309737682343
+1,RISK-01,xgboost,1,1,0.8752069473266602
+1,NORMAL-04,xgboost_prefixspan,0,0,0.12479309737682343
+1,RISK-01,xgboost_prefixspan,1,1,0.8752069473266602

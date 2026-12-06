@@ -1,12 +1,12 @@
 # Early Warning of Low Ratings in Amazon Appliances
 
-**IT160IU Data Mining · Fall 2026 · Study v4**
+**IT160IU Data Mining · Fall 2026 · Final release (Study v5)**
 
-This project scores an Amazon Appliances parent product after its first **10 valid reviews**. It predicts whether **at least two of reviews 11–15 will receive one or two stars**. The risk scores help prioritize products for manual review under a limited review budget.
+The project scores an Amazon Appliances parent product after its first **10 valid reviews**. It predicts whether **at least two of reviews 11–15 will receive one or two stars**, so a reviewer with limited capacity can prioritize the highest-risk products.
 
-The recommended **Logistic text** model achieved **0.5323 mean Average Precision (AP)** across 30 matched test folds. On the 10 locked test folds, reviewing the highest-ranked 5% of products yielded **75.0% precision** and found **20.1% of RISK products**. The saved bundle scores one product without downloading the raw review corpus.
+The released scorer is **Logistic regression with cross-fitted review text and chronological sigmoid calibration**. It reached **0.5326 mean Average Precision (AP)** on the 10 shared test folds, compared with **0.3818** for default Weka J48. Reviewing the top 5% captured **20.1% of RISK products** at **75.0% precision**. The released bundle scores products using the supplied model files.
 
-[Research report](report.pdf) · [Quick start](#quick-start) · [Results](#results) · [Technical instructions](code/README.md#fixed-vintage-study) · [Pipeline specification](proposal/Pipeline-Final-Project-Data-Mining.md) · [v4 assessment](proposal/Danh_gia_Pipeline_va_Report_v4.md)
+[Research report](report.pdf)
 
 ## Table of contents
 
@@ -16,23 +16,18 @@ The recommended **Logistic text** model achieved **0.5323 mean Average Precision
   - [Build a review queue](#build-a-review-queue)
   - [Run the Weka models](#run-the-weka-models)
 - [Prediction task and dataset](#prediction-task-and-dataset)
-  - [Create one example per parent product](#create-one-example-per-parent-product)
-  - [Source and cleaning](#source-and-cleaning)
-- [Pipeline and evaluation design](#pipeline-and-evaluation-design)
-  - [Features and models](#features-and-models)
-  - [Training and test boundaries](#training-and-test-boundaries)
-  - [Exploratory experiments](#exploratory-experiments)
+- [Pipeline and evaluation](#pipeline-and-evaluation)
 - [Results](#results)
-  - [Matched ranking and Weka baselines](#matched-ranking-and-weka-baselines)
-  - [Review budgets and alert policies](#review-budgets-and-alert-policies)
-  - [Time and category transfer](#time-and-category-transfer)
-  - [Fixed-vintage study](#fixed-vintage-study)
-  - [Ablations and limitations](#ablations-and-limitations)
-- [Reproduce the study](#reproduce-the-study)
-  - [Regenerate the PDF](#regenerate-the-pdf)
-  - [Prepare training data](#prepare-training-data)
-  - [Rerun v3 evaluations](#rerun-v3-evaluations)
-  - [Refit the deployment bundle](#refit-the-deployment-bundle)
+  - [Matched cross-validation](#matched-cross-validation)
+  - [Annual out-of-time evaluation](#annual-out-of-time-evaluation)
+  - [Alert costs and review capacity](#alert-costs-and-review-capacity)
+  - [Limitations](#limitations)
+- [Reproduce the project](#reproduce-the-project)
+  - [Verify the evidence and rebuild the report](#verify-the-evidence-and-rebuild-the-report)
+  - [Run the core assignment pipeline](#run-the-core-assignment-pipeline)
+  - [Refit the annual study](#refit-the-annual-study)
+  - [Recalibrate the released bundle](#recalibrate-the-released-bundle)
+- [Submission package](#submission-package)
 - [Repository guide](#repository-guide)
 - [Authors](#authors)
 
@@ -40,321 +35,224 @@ The recommended **Logistic text** model achieved **0.5323 mean Average Precision
 
 ### Set up the environment
 
-Use **64-bit Python 3.11**. Weka also requires a **64-bit JDK**. The v3 study used Windows 10, Python 3.11.0, Java 17.0.4.1 and Weka 3.9.7. The Python text-model prediction command uses the saved Python artifacts without starting Java.
+Use **64-bit Python 3.11** and the pinned dependencies in `code/requirements.txt`. Set up **64-bit JDK 17** for Weka commands. On Windows, use a short checkout or extraction path if your system enforces the path-length limit.
 
-Open PowerShell at the repository root. After changing to `code/`, run the remaining PowerShell examples from that directory.
+Run these commands from the repository or submission root in PowerShell 7. The examples that follow run from `code/`.
 
 ```powershell
-Set-Location .\code
+Set-Location code
 py -3.11 -m venv .venv
-$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+$python = (Resolve-Path .venv/Scripts/python.exe).Path
 & $python -m pip install -r requirements.txt
 & $python -m pip check
-& $python -m unittest discover -s tests -v
 ```
 
-For Weka, set `JAVA_HOME` to your installed JDK 17 directory if Java is not discovered automatically, then run `& $python smoke_weka.py`. On macOS or Linux, the corresponding interpreter path is `.venv/bin/python`. The [POSIX launcher](code/run.sh) supports the main CLI and accepts a `PROJECT_PYTHON` override. Its syntax was checked with Git Bash on Windows. Runtime validation was performed on Windows.
+When you use Weka, set `JAVA_HOME` to your installed JDK directory if Java is unavailable, then run `& $python smoke_weka.py`. On Linux or macOS, use `python3.11 -m venv .venv` and call `.venv/bin/python`. From `code/`, the POSIX launcher can also be invoked with `sh run.sh`. [Pinned dependencies](code/requirements.txt) · [Platform and Weka setup](code/README.md#annual-out-of-time-study)
 
 ### Score a product
 
-The default model in [bundle metadata](code/models_text/metadata.json) is `log_text`. Run the command with the [synthetic ten-review input](code/data/demo_text_history.json), or pass your own JSON file using the same schema.
+The default scorer uses the calibrated model in `runs/study_v5/deployment/`. Use the bundled example to test it without the raw corpus or a Java session.
 
 ```powershell
-& $python study_model.py predict --bundle models_text --input data\demo_text_history.json --policy cost
+& $python study_model.py predict --input data/demo_text_history.json --policy cost
 ```
 
-The input is a JSON array of **exactly ten reviews for one parent product**, in strictly increasing timestamp order.
+For your own input, supply a JSON array of exactly ten reviews for one parent product in strictly increasing timestamp order.
 
-| Field | Required | Format and use |
+| Field | Required | Format |
 | --- | --- | --- |
-| `parent_asin` | Yes | Nonempty parent product ID shared by all ten reviews. |
-| `asin` | Yes | Nonempty variant ID used to compute variant-level features. |
-| `user_id` | Yes | Nonempty reviewer ID used to compute reviewer diversity. |
-| `rating` | Yes | Numeric value in `1`, `2`, `3`, `4` or `5`. |
+| `parent_asin` | Yes | Nonempty parent ID shared by all ten reviews. |
+| `asin`, `user_id` | Yes | Nonempty variant and reviewer IDs. |
+| `rating` | Yes | One of 1, 2, 3, 4 or 5. |
 | `timestamp` | Yes | Integer Unix timestamp in UTC **milliseconds**, from 1996-01-01 inclusive to 2100-01-01 exclusive. |
 | `title`, `text` | Optional | Review title and body. Missing text is treated as empty. |
-| `verified_purchase` | Optional | Boolean purchase-verification flag. Missing flags contribute to the verification-availability features. |
+| `verified_purchase` | Optional | Boolean purchase-verification flag. The model records whether verification is known. |
 
-The command prints one JSON object. The values below are rounded from the saved demo output.
-
-```json
-{
-  "parent_asin": "DEMO-A",
-  "model": "log_text",
-  "p_risk": 0.3204,
-  "policy": "cost",
-  "threshold": 0.2569,
-  "predicted_label": "RISK"
-}
-```
-
-`p_risk` is the raw positive-class score. The decision is `RISK` when the score is at least the selected threshold. Available policies are `cost` (default), `half` (0.5) and `f2` (selected for the F2 measure). To enforce a fixed review budget across a collection of products, rank their scores and take the desired top fraction. To run the saved CatBoost comparison on the same input, add `--model cat_text`.
-
-Keep `LOGISTIC_TEXT.joblib`, `CATBOOST_TEXT.cbm`, `REVIEW_TEXT_STACK.joblib` and `metadata.json` together in [`models_text/`](code/models_text/). The inference loader verifies the checksums of the artifacts it loads. Use serialized model files from a trusted project build.
+The demo produces `p_risk ≈ 0.371789` and `predicted_label = RISK` under the cost policy. The available policies are `cost` (0.25), `half` (0.50) and `f2` (about 0.1326 for this bundle). An alert is issued when the calibrated probability reaches the selected threshold. [Demo input](code/data/demo_text_history.json) · [Bundle metadata](code/runs/study_v5/deployment/metadata.json)
 
 ### Build a review queue
 
-Place each product's ten-review array inside a top-level JSON array. The queue scores each parent once, ranks by descending risk score and uses ascending parent ID for ties. `--limit` sets the maximum number of selected products. Add `--policy cost` to require the saved 3:1 threshold as well. Removing that option selects by rank and capacity alone.
+Wrap each product’s ten-review array in an outer JSON array. Use one entry per parent product. The queue sorts by descending risk and breaks ties by ascending parent ID.
 
 ```powershell
-$reviews = @(Get-Content -Raw data\demo_text_history.json | ConvertFrom-Json)
-$batchPath = Join-Path $env:TEMP 'it160iu_queue_demo.json'
-ConvertTo-Json -InputObject (,$reviews) -Depth 6 | Set-Content -Encoding UTF8 $batchPath
-& $python study_model.py queue --input $batchPath --limit 1 --policy cost
+$history = Get-Content data/demo_text_history.json -Raw
+$batch = Join-Path $env:TEMP 'it160iu_queue_demo.json'
+Set-Content -LiteralPath $batch -Value ('[' + $history + ']') -Encoding utf8
+& $python study_model.py queue --input $batch --limit 1 --policy cost
 ```
 
-Each output item contains its rank, parent ID, score and selection flag. The batch summary reports how many products were scored and selected. Duplicate parent IDs invalidate the batch.
+`--limit` caps the number selected. With `--policy cost`, a product must also meet the 0.25 cutoff. Omit the policy to select by rank and capacity. The output includes the ranked products, scores, selection flags and selected count. [Verified prediction and queue outputs](code/runs/study_v5_replay/verification.json)
 
 ### Run the Weka models
 
-The v3 Weka study exports both `DECISIONTREE.model` (J48) and `WEKA_LOGISTIC.model` (SimpleLogistic). Each takes the six numeric base features computed from a [history-only JSON object](code/data/demo_history.json). This format uses `parent_asin`, `history_ratings` and `history_timestamps_ms`, with ten entries in each history array.
+Run Weka J48 (`DECISIONTREE.model`) or Weka SimpleLogistic (`WEKA_LOGISTIC.model`) with the history-only JSON format. This format contains `parent_asin`, `history_ratings` and `history_timestamps_ms`.
 
 ```powershell
-& $python study_weka.py --bundle runs\study_v3_weka --model tree --predict data\demo_history.json
-& $python study_weka.py --bundle runs\study_v3_weka --model logistic --predict data\demo_history.json
+& $python study_weka.py --bundle runs/study_v3_weka --model tree --predict data/demo_history.json
+& $python study_weka.py --bundle runs/study_v3_weka --model logistic --predict data/demo_history.json
 ```
 
-The two models use the same feature order as the archived ARFF files. The ARFF class attribute `{NORMAL,RISK}` appears last. The exported tree has three leaves and depth two. [ARFF example](code/runs/experiment_01/fold_01/train_base.arff) · [Tree rules](code/runs/study_v3_weka/decision_tree.txt) · [Weka manifest](code/runs/study_v3_weka/manifest.json)
+Both binaries and their serialized ARFF headers use the six numeric base features. The last ARFF attribute declares the class as `{NORMAL,RISK}`. [History-only input](code/data/demo_history.json) · [Example ARFF](code/runs/experiment_01/fold_01/train_base.arff) · [Weka binaries and evaluation files](code/runs/study_v3_weka/)
 
 ## Prediction task and dataset
 
-### Create one example per parent product
+Each eligible `parent_asin` contributes one example. Reviews 1–10 supply all predictors. Reviews 11–15 determine the label. A product is `RISK` if at least two of those five reviews have one or two stars and `NORMAL` otherwise. The decision is made at review 10, while the label becomes available at review 15.
 
-A `parent_asin` can group several product variants. Each eligible parent contributes one example. The pipeline orders its valid reviews chronologically and forms the following windows.
-
-| Window | Role |
-| --- | --- |
-| **Reviews 1–10** | Observed history used to build predictors at the decision point after review 10. |
-| **Reviews 11–15** | Outcome window used to count ratings of one or two stars. The product is labeled `RISK` if this count is at least two, and `NORMAL` otherwise. |
-
-For example, the observed history `[5, 5, 4, 5, 3, 5, 4, 2, 5, 1]` has mean rating 3.9 and a historical low-rating share of 0.2. If reviews 11–15 are `[4, 2, 5, 1, 4]`, their low-rating count is 2 and the outcome is `RISK`. The second window is used to evaluate the prediction.
-
-### Source and cleaning
-
-The main cohort uses the Appliances category of **Amazon Reviews’23**, pinned at revision `8625e87e5ec693ccba0a00931016df5e8884cab7`. The source downloader checks file size and SHA-256. The raw review file is about **886.39 MiB** and is downloaded locally. [Dataset documentation](https://amazon-reviews-2023.github.io/) · [Source manifest](code/data/prepared/source_manifest.json)
-
-1. Validate nonempty parent, variant and reviewer IDs, star ratings and timestamps in the raw JSONL.
-2. Deduplicate by parent, timestamp, variant, reviewer and rating.
-3. Group reviews by parent and order them by timestamp. Exclude parents with fewer than 15 valid reviews and ambiguous timestamp ties in the first 15 reviews or at the review 15/16 boundary.
-4. Save the first-ten history and the observed outcome in the prepared table. Reconcile derived feature workspaces against the locked cohort.
+The source is the Appliances category of **Amazon Reviews’23**, pinned at revision `8625e87e5ec693ccba0a00931016df5e8884cab7`. The pipeline validates IDs, ratings and timestamps, removes duplicate review events and excludes parents with too few valid reviews or ambiguous ordering within the label window or at its boundary. [Dataset documentation](https://amazon-reviews-2023.github.io/) · [Pinned source and checksum](code/data/prepared/source_manifest.json)
 
 | Data checkpoint | Count |
 | --- | ---: |
 | Raw reviews | 2,128,605 |
-| Duplicate events removed | 22,657 |
+| Duplicate review events removed | 22,657 |
 | Clean reviews | 2,105,948 |
 | Parent products with valid reviews | 94,319 |
 | Parents with fewer than 15 valid reviews | 76,439 |
-| Parents excluded for ambiguous order | 12 |
-| **Eligible labeled products** | **17,868** |
-| `NORMAL` | 14,502 (81.16%) |
+| Parents excluded for ambiguous review order | 12 |
+| **Labeled products** | **17,868** |
+| `NORMAL` | 14,502 |
 | `RISK` | 3,366 (18.84%) |
 
-The [prepared product table](code/data/prepared/products.csv.gz) contains `parent_asin`, `history_ratings`, `history_timestamps_ms`, `future_low_count` and `label`. The history fields are aligned arrays of ten values. The [date table](code/data/prepared/product_dates.csv) provides the review 10 and review 15 timestamps for calendar validation. [Cleaning audit and distributions](code/data/prepared/data_profile.json)
+The prepared product table contains the ten observed ratings and timestamps, the future low-rating count and the label. A separate date table records the timestamps of reviews 10 and 15 for time-based splits. [Prepared products](code/data/prepared/products.csv.gz) · [Product dates](code/data/prepared/product_dates.csv) · [Cleaning audit](code/data/prepared/data_profile.json)
 
-## Pipeline and evaluation design
+## Pipeline and evaluation
 
-![Study v3 pipeline from pinned reviews through cross-fitted text, Logistic ranking and alert policies](code/runs/study_v3/pipeline.png)
-
-### Features and models
-
-| Representation | Inputs and role |
+| Component | What it does |
 | --- | --- |
-| **Base** | Six features from the observed history. Mean stars, low/middle/high star shares, last rating and elapsed days between reviews 1 and 10. |
-| **Numeric context** | The six base features plus rating dispersion, recent ratings and low-count summaries, streak and gap measures, variant concentration, reviewer diversity, verification and text-length statistics. This representation has 28 columns. |
-| **Text** | The 28 numeric columns plus ten learned text scores. Five document views cover all reviews, low-rated reviews, the last three reviews, titles and character n-grams from the last three reviews. The review-level learner supplies five summaries, including a maximum, mean, top-two mean, recent mean and low-review maximum. |
-| **Weka** | J48 and SimpleLogistic on ARFF-formatted base features. The v3 screen uses three inner folds for its focused selector and evaluates Bagging(J48) as a comparator. |
-| **Sequence analyses** | PrefixSpan tests whether ordered rating patterns add signal. A richer variant adds event-gap, verification and variant-change information. The shipped Logistic text model excludes these features. |
+| **Base features** | Six numeric inputs from the first ten reviews. These include rating mean, low/neutral/high rating shares, the last rating and the elapsed time between reviews 1 and 10. |
+| **Weka models** | Fit J48 and SimpleLogistic on six numeric features through ARFF. |
+| **PrefixSpan** | Mine ordered low, middle and high rating patterns from each training fold. Encode matches as binary features for the CatBoost and XGBoost comparisons. |
+| **Numeric context and text** | Extend the base to 28 numeric features and add 10 learned text scores. The final Logistic model standardizes its inputs. |
+| **Calibration and alerts** | Fit a sigmoid on chronological calibration data and use calibrated probabilities for the 0.25 cost rule or capacity-limited ranking. |
 
-The document views use hashed word unigrams and bigrams or character 3–4 grams, with 32,768 bins per view. TF-IDF and a linear learner produce each score. Inside an outer training partition, cross-fitting produces text scores for products held out from each text fit. A text stack fitted on the outer training data scores the outer test products. The final Logistic learner standardizes its inputs. CatBoost receives the same predictor representation in the matched comparisons. [Feature definitions](code/study_features.py) · [Matched evaluation](code/study_experiment.py) · [Sequence implementation](code/prefixspan.py)
+The text stack learns from word and character n-grams transformed with TF-IDF. Cross-fitting produces the training scores used by the final classifier. The test products are scored with text components fitted solely on the corresponding training partition. Reviews after the first ten, including the outcome window, supply no inference features. [Core evaluation](code/evaluation.py) · [PrefixSpan implementation](code/prefixspan.py) · [Text features and cross-fitting](code/study_features.py)
 
-Raw IDs are used for grouping, joins and historical aggregates. The deployment feature set excludes lifetime rating summaries, helpful-vote totals, catalog snapshots, and fields from reviews 11 onward.
-
-### Training and test boundaries
-
-- **Matched evaluation.** Three stratified 10-fold splits use seeds 42, 43 and 44. The first repeat preserves the committed folds with seed 42. Within a fold, each comparison uses the same test parents. The v3 runs reproduce the Logistic text AP for all 30 folds and match the first repeat’s held-out scores for all 17,868 products. [Locked folds](code/runs/experiment_01/folds.csv) · [v3 manifest](code/runs/study_v3/manifest.json)
-- **Statistical comparisons.** AP is averaged across folds. Paired AP differences use nominal 95% intervals with a correction for overlapping training sets. The results also list raw and Holm-adjusted p-values. Weka comparisons and the reported operating-policy tables use the 10 locked folds. [Contrast table](code/runs/study_v3/contrasts.csv)
-- **Temporal evaluation.** For each UTC cutoff, a training parent’s review 15 must occur before the cutoff. A test parent’s review 10 must occur on or after it. Products that cross the boundary are excluded from that split. The study evaluates both overlapping forward holdouts and disjoint decision windows. [Time split code](code/study_v3_transfer.py)
-- **Threshold evaluation.** Fold-specific cost and F2 thresholds are estimated from training-only predictions before evaluating the outer test fold. The deployment thresholds are derived from the first repeat’s complete out-of-fold predictions. The calendar analysis uses a separate threshold selected with pre-2018 data. [Policy implementation](code/study_v3.py) · [Saved thresholds](code/models_text/metadata.json)
-
-### Exploratory experiments
-
-The v3 follow-up tests whether new signals improve ranking on the same locked protocol. It evaluates an auxiliary review-rating learner on parent-indexed hashed terms, textual complaint scores and their disagreement with observed stars, a complaint lexicon, feature pruning, low-rating count interactions, a joint numeric and TF-IDF model, and frozen MiniLM embeddings. The auxiliary term counts come from **2,105,948 clean reviews** before fold-specific exclusions. Held-out parent reviews are excluded from the relevant text fit.
-
-The study also tests sequence features, partial outcome labels, a title-cluster holdout as a product-family proxy, and a small transfer to a second category. Reported model explanations use standardized Logistic coefficients and permutation tests that shuffle whole rating or text feature blocks. [Auxiliary review learner](code/study_complaints.py) · [v3 ablation code](code/study_v3.py) · [Model explanations](code/runs/study_v3/group_permutation.csv)
+The main comparison uses 10 stratified folds at product level. The broader Logistic versus CatBoost comparison uses three repeats of 10 paired folds. The annual study applies a separate chronological design that uses review 15 to determine when a label is available. [Saved fold assignments](code/runs/experiment_01/folds.csv) · [Matched study](code/runs/study_cv/) · [Annual study code](code/study_v5.py)
 
 ## Results
 
-### Matched ranking and Weka baselines
+AP measures ranking quality for the `RISK` class. A constant score gives AP equal to the positive-class prevalence of about **0.1884** on the main labeled cohort.
 
-Average Precision measures ranking quality for the positive class. A constant score gives AP equal to prevalence, about **0.1884** in this cohort.
+### Matched cross-validation
 
-| Identical input representation | Logistic mean AP | CatBoost mean AP |
-| --- | ---: | ---: |
-| Six base features | 0.5117 | 0.5078 |
-| Numeric context | 0.5145 | 0.5134 |
-| Numeric context plus text | **0.5323** | 0.5295 |
-
-Across 30 matched folds, text added **0.0178 AP** to Logistic context, with a nominal corrected 95% interval of **[+0.0116, +0.0241]**. CatBoost minus Logistic on the same text inputs was **−0.0028 AP**, with interval **[−0.0080, +0.0024]**. The predeclared promotion rule required CatBoost to gain at least 0.003 AP with a positive lower bound. The ranking blend had a mean of 0.5330, with a paired gain of 0.0006 over Logistic text and an interval that included zero. [Matched fold metrics](code/runs/study_cv/metrics.csv) · [Paired inference](code/runs/study_v3/contrasts.csv)
-
-| Model on the 10 locked folds | Mean AP |
+| Model | Mean AP on the 10 shared folds |
 | --- | ---: |
-| Weka J48 default | 0.3818 |
-| Weka J48 export procedure | 0.3764 |
-| Weka Bagging(J48) | 0.4456 |
+| Default Weka J48 | 0.3818 |
+| Bagged Weka J48 | 0.4456 |
 | Weka SimpleLogistic | 0.5115 |
-| Logistic text | **0.5326** |
+| **Logistic text** | **0.5326** |
 
-The ten-fold Logistic mean of 0.5326 and the 30-fold mean of 0.5323 summarize different sets of test folds. [Weka fold metrics](code/runs/study_v3_weka/metrics.csv) · [Model comparison in the report](report.pdf)
+Across the 30 paired splits, Logistic text averaged **0.5323 AP**, compared with **0.5295** for CatBoost on matched text inputs. Text improved Logistic over its six-feature base by **0.0206 AP**. The CatBoost-minus-Logistic difference was **−0.0028 AP** with a corrected 95% interval of **[−0.0080, +0.0024]**. Rich sequence features added about **−0.0001 AP** to CatBoost text, with an interval that included zero. [Fold metrics](code/runs/study_cv/metrics.csv) · [Paired comparisons](code/runs/study_v3/contrasts.csv) · [Weka audit](code/runs/study_v5_report_evidence/weka_folds.csv)
 
-### Review budgets and alert policies
+### Annual out-of-time evaluation
 
-A budget ranks products and selects a fraction of each test fold. Precision is the fraction of reviewed products labeled `RISK`. Recall is the fraction of all `RISK` products found at that budget.
+The annual replay scores **14,655 distinct products**, including **2,893 RISK products**, across seven origins from 2016 through 2022+. For each origin, fitting uses outcomes complete before January 1 of the previous year. Calibration uses decisions from that previous year whose outcomes are complete before the origin. The last test window covers decisions from January 2022 onward. Test periods are disjoint, and the mixture weights are chosen inside the fit partition.
 
-| Logistic text budget | Mean precision | Mean recall |
-| --- | ---: | ---: |
-| 1% | 92.8% | 5.0% |
-| 5% | 75.0% | 20.1% |
-| 10% | 63.0% | 33.5% |
-| 20% | 48.6% | 51.7% |
-| 30% | 40.2% | 64.1% |
+| Scorer | Pooled AP | Paired ΔAP vs Base | 95% interval |
+| --- | ---: | ---: | --- |
+| Base | 0.5006 | — | — |
+| Numeric context | 0.5008 | +0.0001 | [−0.0048, +0.0056] |
+| Full Logistic text | 0.5051 | +0.0045 | [−0.0024, +0.0112] |
+| Pruned numeric | 0.5034 | +0.0027 | [+0.0003, +0.0054] |
+| Lean | 0.5098 | +0.0092 | [+0.0028, +0.0157] |
+| Base–text mixture | 0.5088 | +0.0082 | [+0.0032, +0.0129] |
 
-At 5% capacity, product resampling within test folds gave 95% intervals of **72.0%–78.4% precision** and **19.3%–21.0% recall**, conditional on the fitted scoring rules. [Budget results](code/runs/study_cv/budget.csv) · [Bootstrap intervals](code/runs/study_v3/operation.json)
+Lean and the mixture are candidates for prospective validation. The release uses full Logistic text, with the scorer fitted on **14,317** products and the sigmoid fitted on a separate chronological cohort of **2,247** products. The paired intervals resample decision months within origins while holding fitted models fixed. [Annual metrics](code/runs/study_v5/metrics.csv) · [Paired intervals](code/runs/study_v5/intervals.csv) · [Released cohort metadata](code/runs/study_v5/deployment/metadata.json)
 
-The threshold evaluation uses the same recommended model and the ten locked folds. Cost is expressed in units per product, with a missed `RISK` product costing three units and a false alert costing one.
+### Alert costs and review capacity
 
-| Policy | Products flagged | Precision | Recall | Cost per product |
-| --- | ---: | ---: | ---: | ---: |
-| Fixed threshold 0.5 | 7.5% | 68.0% | 27.1% | 0.436 |
-| Maximize F2 | 52.3% | 29.6% | 82.2% | 0.469 |
-| Minimize 3:1 cost | 22.3% | 46.4% | 54.7% | **0.376** |
-| Issue no alerts | 0.0% | — | 0.0% | 0.565 |
+A false alert costs one unit and a missed `RISK` product costs three. This loss ratio gives a threshold of **0.25** for calibrated probabilities. Under the annual replay, this policy reduced pooled cost by **0.1794 units per product** versus no alerts. The reduction was **0.0072** versus the archived cross-validation cutoff. These comparisons are conditional on the stated costs. [Annual policy intervals](code/runs/study_v5/intervals.csv)
 
-F2 favors recall and can exceed review capacity. The 3:1 policy lowered cost by about 33.5% relative to issuing no alerts. These cost comparisons depend on the assumed cost ratio. Sigmoid calibration gave Brier score 0.1211 versus 0.1210 for the raw scores in this evaluation. The bundle uses the raw scores and stores a cost threshold of approximately 0.2569. Warm prediction on the benchmark host took 11.04 ms at the median and 13.34 ms at the 95th percentile, with the model already loaded. [Fold-level policies](code/runs/study_v3/logistic_policies.csv) · [Calibration and cost uncertainty](code/runs/study_v3/operation.json) · [Latency measurements](code/models_text/latency.json)
+A capacity limit answers a different question. On the 10 shared folds, the top 5% reached **75.0% precision** and **20.1% recall**, and the top 1% reached **92.8% precision** and **5.0% recall**. Tight budgets concentrate likely positives while missing more of the risky products. [Budget metrics](code/runs/study_cv/budget.csv)
 
-### Time and category transfer
+### Limitations
 
-The time tests compare Logistic text with Logistic base. Each forward holdout tests decisions from January 1 of its cutoff year through the end of the data. The test sets overlap. In the three **disjoint** decision windows, each product contributes to one window.
+- The target is defined by the next five reviews, so the calendar time to a confirmed label varies across products. Products with incomplete follow-up remain outside the main labeled comparison.
+- The time windows are retrospective. The path and queue checks verify that the software runs, while evaluation on a new cohort would measure future performance.
+- The Gift Cards transfer check has 459 eligible products and 41 RISK cases. It is a small sensitivity analysis. [Outcome coverage](code/runs/study_v5/coverage.json) · [Gift Cards evaluation](code/runs/study_v3_external/metrics.csv)
 
-| Test window | Products | Base AP | Text AP | Text − base AP | Nominal 95% interval |
-| --- | ---: | ---: | ---: | ---: | --- |
-| 2018–2019 | 4,284 | 0.4570 | 0.4544 | −0.0026 | [−0.0175, +0.0121] |
-| 2020–2021 | 5,318 | 0.5198 | 0.5320 | +0.0122 | [+0.0032, +0.0211] |
-| 2022 onward | 2,247 | 0.5992 | 0.5979 | −0.0013 | [−0.0161, +0.0150] |
+## Reproduce the project
 
-Across five overlapping holdouts, the AP differences ranged from −0.0070 to +0.0076 and every interval included zero. In the title-cluster holdout, the pooled gain was +0.0128 AP with a cluster-bootstrap interval of [+0.0069, +0.0203]. The small Gift Cards sensitivity used frozen Appliances models on 459 eligible products, including 41 RISK cases. AP was 0.4016 for the base model and 0.4856 for Logistic text. [Calendar scores](code/runs/study_v3_transfer/calendar.csv) · [Calendar intervals](code/runs/study_v3_transfer/intervals.csv) · [Cluster results](code/runs/study_v3_transfer/manifest.json) · [Gift Cards results](code/runs/study_v3_external/metrics.csv)
+### Verify the evidence and rebuild the report
 
-### Fixed-vintage study
-
-V4 fitted the base, context and text models before each validation year and applied those same fitted models to that year's completed outcomes and the following test window. Validation AP selected the weight for a base–text score blend. Validation predictions also set the alert thresholds for the corresponding fitted scorer.
-
-| Test window | Text weight | Text AP | Blend AP | Δ AP and nominal 95% interval |
-| --- | ---: | ---: | ---: | --- |
-| 2018–2019 | 0.50 | 0.4472 | 0.4592 | +0.0120 [+0.0039, +0.0198] |
-| 2020–2021 | 0.25 | 0.5279 | 0.5259 | −0.0020 [−0.0095, +0.0059] |
-| 2022 onward | 0.75 | 0.5973 | 0.6030 | +0.0057 [+0.0021, +0.0090] |
-
-Intervals resample test months while leaving the fitted rules fixed. For the 2022+ text scorer, the fresh empirical threshold reduced 3:1 cost from **0.461 to 0.427** per product while increasing alerts from **19.2% to 33.8%**. All three intervals for the empirical blend-minus-text cost difference included zero. These windows were studied previously, and the saved Logistic text deployment bundle remains the primary scorer. [V4 metrics](code/runs/study_v4/metrics.csv) · [Paired month intervals](code/runs/study_v4/intervals.csv) · [Cohort coverage](code/runs/study_v4/coverage.json)
-
-### Ablations and limitations
-
-- **Text and feature cost.** The complaint score changed AP by −0.0005 after adding it to the full text model. The lexicon changed AP by +0.0008, with an interval including zero. The pruned four-view branch took 10.3 s per fold for its text stack and final fit, versus 36.4 s for the full stack alone in the matched v3 experiment. The AP difference was −0.0005, with a lower bound of −0.0039. This fell below the tolerated −0.001 AP margin for the faster branch. Some elastic-net fits reached their iteration limit. [Ablations and timings](code/runs/study_v3/variant_metrics.csv) · [Paired ablations](code/runs/study_v3/contrasts.csv)
-- **MiniLM and sequence results.** Frozen MiniLM combined with numeric context reached 0.4970 AP on ten folds, compared with 0.5148 for its matched numeric context baseline. In the CatBoost sensitivity, rich sequence features changed AP by about −0.0001 when added after text. These exploratory features are excluded from the deployed text bundle. [MiniLM metrics](code/runs/study_v3_minilm/metrics.csv) · [Sequence contrasts](code/runs/study_v3/contrasts.csv)
-- **Outcome coverage.** The main cohort covers about 18.9% of Appliances parents with valid reviews. The event-based target has a variable calendar horizon. Review 15 arrived a median of about 115 days after review 10, with a 90th percentile of about 456 days. Scores estimate the specified rating pattern, which can reflect product quality, customer expectations and other factors. [Outcome timing](code/runs/revision_diagnostics/outcome_delay_quartiles.csv) · [Error slices](code/runs/study_v3/logistic_slices.csv)
-- **Benchmark interpretation.** The ten-fold Logistic AP was about 0.056 below the simulated latent-risk reference of 0.589. The simulation assumes a stationary product risk and conditionally independent reviews. Title groups and Gift Cards provide separate checks under different test populations. [Oracle simulation](code/runs/study_cv/oracle.json) · [Report discussion](report.pdf)
-
-## Reproduce the study
-
-### Regenerate the PDF
-
-The report builder uses the published metrics, manifests and figures under `code/runs/` and the saved bundle metadata. This step requires the project Python environment and the published artifacts.
+Use the bundled result files and the standard Python environment. These commands use the saved evidence, so they can run without the raw source files, Java or the optional MiniLM runtime.
 
 ```powershell
-& $python study_v4.py --verify runs\study_v4
-& $python study_v3_report.py --study-v4 --output report_reproduced.pdf
+& $python -m unittest discover -s tests -v
+& $python study_v5.py --verify runs/study_v5
+& $python study_v5_report.py --output report_reproduced.pdf
 ```
 
-### Prepare training data
+### Run the core assignment pipeline
 
-These commands build the local workspaces used for model fitting and new v3 experiments. Start with the committed `data/prepared/` cohort and `runs/experiment_01/` fold artifacts. For the extraction commands, use the documented destinations when they are absent. If a complete workspace already exists, the downstream commands can reuse it.
+Run `fetch_data.py` to download or verify the pinned raw JSONL. The core CLI supports preparation, 10-fold evaluation and model export. Point every `--out` at a fresh path.
 
 ```powershell
 & $python fetch_data.py
-& $python revision_data.py --out data\revision_workspace
-& $python study_data.py --download-metadata --out data\study_workspace
-& $python study_complaints.py --out data\study_workspace\complaints
+$config = '--config', 'config.appliances.json'
+& $python main.py prepare --raw data/raw/Appliances.jsonl @config --out local_runs/prepared
+$products = '--products', 'local_runs/prepared/products.csv.gz'
+& $python main.py evaluate @products @config --out local_runs/cv
+& $python main.py train @products @config --evaluation-run local_runs/cv --out local_runs/models
 ```
 
-`fetch_data.py` downloads or verifies the pinned review JSONL. `revision_data.py` rebuilds numeric context and outcome dates. `study_data.py` prepares the matched text features and partial outcomes, and downloads metadata for the title and catalog sensitivity analyses. `study_complaints.py` builds the parent-indexed term counts used in the auxiliary review learner. The raw review files, local workspaces, virtual environment and dependency downloads stay local. [Local file rules](.gitignore) · [Extraction details](code/README.md#revision-experiments)
-
-With the prepared workspaces available, `study_v4.py --out runs/study_v4_rebuilt` reruns the three fixed-vintage windows and verifies the new evidence before publication. The original read-only verification and report commands work with the existing artifacts.
-
-### Rerun v3 evaluations
-
-Each `--out` must point to a fresh destination. These commands write separate run directories so the published evidence remains available. A one-fold check is useful after installing dependencies or rebuilding the workspaces.
+Use `data/prepared/products.csv.gz` as the product input if you want to start from the supplied cohort. The CLI also accepts separate train and test files. The Weka example below uses the first fold’s ARFF files.
 
 ```powershell
-& $python study_v3.py --repeat 1 --fold 1 --out data\study_workspace\v3_smoke
-& $python study_v3.py --repeat 1 --out data\study_workspace\v3_check_1
-& $python study_v3.py --repeat 2 --out data\study_workspace\v3_check_2
-& $python study_v3.py --repeat 3 --out data\study_workspace\v3_check_3
-& $python study_v3_summary.py --parts data\study_workspace\v3_check_1 data\study_workspace\v3_check_2 data\study_workspace\v3_check_3 --out runs\study_v3_rebuilt
-& $python study_weka.py --study-v3 --out runs\study_v3_weka_rebuilt
-& $python study_v3_transfer.py --out runs\study_v3_transfer_rebuilt
-& $python study_v3_external.py --out runs\study_v3_external_rebuilt
+$fold = 'runs/experiment_01/fold_01'
+& $python main.py evaluate-split --input-format arff --models j48 @config --train "$fold/train_base.arff" --test "$fold/test_base.arff" --out local_runs/weka_split
 ```
 
-The v3 repeat runner reads the published `runs/study_cv/` settings and the locked folds. The summary checks all three complete repeats against the published `runs/study_cv/` and `runs/study_v3_weka/` inputs. The independent Weka and transfer commands write their own outputs. The report builder reads the published directory names under its `--code` root, so the `*_rebuilt` runs above can be compared separately with the original artifacts.
+[Core commands and relative/absolute path examples](code/README.md#dataset-preparation-and-core-experiment)
 
-The Gift Cards command downloads the separate pinned review file into the local study workspace. The optional frozen MiniLM comparison uses ONNX Runtime with an AVX2-compatible CPU and a tokenizer. It downloads the pinned encoder to `.downloads/` and records the model and tokenizer checksums.
+### Refit the annual study
+
+Build the local feature workspaces from the pinned reviews and the prepared cohort. In a Git checkout without the catalogue metadata, `--download-metadata` fetches it. The submission ZIP already includes the file at the default location.
 
 ```powershell
-& $python -m pip install --target .downloads\minilm-deps "onnxruntime==1.23.2" "tokenizers==0.22.1"
-& $python study_minilm.py --package-dir .downloads\minilm-deps --out runs\study_v3_minilm_rebuilt
+& $python fetch_data.py
+& $python revision_data.py --out data/revision_workspace
+& $python study_data.py --download-metadata --out data/study_workspace
+& $python study_v5.py --out local_runs/annual
 ```
 
-### Refit the deployment bundle
+The new run writes results to its own folder. To score with its calibrated model, pass `--bundle local_runs/annual/deployment` to `study_model.py predict`. See the technical instructions for the path replay, additional diagnostics and optional MiniLM experiments. [Research rebuild instructions](code/README.md#rebuild-the-research-inputs)
 
-Fit with the prepared workspaces and a complete matched study. The default `--cv` input is the committed `runs/study_cv/` evaluation. The training command uses its out-of-fold scores to set the policy thresholds and writes a fresh pair of models plus the shared text stack.
+### Recalibrate the released bundle
+
+Supply a JSON array of completed examples. Each record has `history` (the same ten-review array used for scoring), `t15_ms` (the timestamp of the fifteenth review in UTC milliseconds) and `label` (`NORMAL` or `RISK`). Use one record per parent and include both classes. The decision must fall on or after the start of the calibration window, and the fifteenth review must be observed by its end.
 
 ```powershell
-& $python study_model.py train --out models_text_rebuilt
-& $python study_model.py predict --bundle models_text_rebuilt --input data\demo_text_history.json
-& $python study_model.py benchmark --bundle models_text_rebuilt --out models_text_rebuilt\latency.json
+& $python study_model.py recalibrate --input labeled_batch.json --since 2024-01-01T00:00:00Z --as-of 2024-07-01T00:00:00Z --out local_runs/recalibrated
+& $python study_model.py predict --bundle local_runs/recalibrated --policy cost
 ```
 
-To rebuild the matched evaluation as a separate run, use `study_experiment.py` with the same prepared workspaces and locked splits. Pass the new complete evaluation to `study_model.py train` via `--cv` if you want to fit a bundle from those scores.
+The command writes a new directory containing the original estimator and text stack, an updated sigmoid and calibration scores. Assess the updated probabilities and alert volumes on a subsequent cohort before using that bundle.
+
+## Submission package
+
+`IT160IU-submission.zip` is a generated local artifact excluded from Git. It has one top-level directory named with the three student IDs and names, containing `report.pdf` and `code/`. The ZIP includes the pinned Appliances review JSONL, Appliances catalogue metadata and Gift Cards reviews, as well as the cleaned cohort, all ten train/test splits with product CSVs and base/sequence ARFFs, executable scripts and trained model files. Completing the split exports preserves the saved fold assignments and checks the base ARFF files against the originals.
+
+To build a fresh package from Git, use the same Appliances review and catalogue files as in [Refit the annual study](#refit-the-annual-study). The packager also accepts the pinned Gift Cards file either under `data/raw/` or in `data/study_workspace/`. If it is missing, run `study_v3_external.py --out local_runs/gift_cards` to fetch and verify it. Choose unused destinations for the package.
 
 ```powershell
-& $python study_experiment.py --repeats 3 --out runs\study_cv_rebuilt
-& $python study_model.py train --cv runs\study_cv_rebuilt --out models_text_from_rebuilt_cv
+& $python assemble_delivery.py --report ../report.pdf --out ../new_submission --zip ../new_submission.zip
 ```
 
-The original five-model CLI also supports custom CSV/CSV.GZ product splits and explicit Weka ARFF splits. For example, run a J48 split against the archived ARFF example.
-
-```powershell
-$fold = (Resolve-Path .\runs\experiment_01\fold_01).Path
-.\run.cmd evaluate-split --input-format arff --train (Join-Path $fold 'train_base.arff') --test (Join-Path $fold 'test_base.arff') --out runs\weka_split_check
-```
-
-Use disjoint parent products for independent train and test files. See the [technical README](code/README.md) for the earlier CatBoost/PrefixSpan, XGBoost and neural comparisons and their corresponding commands.
+The final submission was checked from an extracted ZIP on Windows. The raw reviews reproduced the prepared cohort and dates byte for byte. The program generated new `DECISIONTREE.model` and `CATBOOST_PREFIXSPAN.cbm` binaries, reproduced predictions with relative and absolute paths, passed 27 tests, and rebuilt the report with the same text. [Packaging script](code/assemble_delivery.py) · [Submission instructions](code/README.md#build-a-submission) · [Files excluded from Git](.gitignore)
 
 ## Repository guide
 
-| Location | Contents |
+| Location | Role |
 | --- | --- |
-| [`report.pdf`](report.pdf) | Final v4 paper, including the matched comparisons, fixed-vintage evaluation and inference examples. |
-| [`proposal/`](proposal/) | Assignment, proposal, pipeline and review audits. |
-| [`code/data/prepared/`](code/data/prepared/) | Locked product cohort, source manifest, cleaning audit and key review timestamps. |
-| [`code/models_text/`](code/models_text/) | Recommended Logistic text bundle, saved CatBoost comparator, shared text stack, thresholds and benchmark measurements. |
-| [`code/runs/study_v3/`](code/runs/study_v3/) | Paired comparisons, feature ablations, alert-policy uncertainty, error slices, coefficients and report figures. |
-| [`code/runs/study_v4/`](code/runs/study_v4/) | Fixed-vintage splits, validation weights, test scores, alert policies, month-bootstrap intervals and checksums. |
-| [`code/runs/study_v3_weka/`](code/runs/study_v3_weka/) | J48 and SimpleLogistic exports, tree rules, inner-fold selection and test metrics. |
-| [`code/runs/study_v3_transfer/`](code/runs/study_v3_transfer/) | Calendar scores, reliability bins, title-cluster holdouts and paired intervals. |
-| [`code/runs/study_v3_minilm/`](code/runs/study_v3_minilm/), [`code/runs/study_v3_external/`](code/runs/study_v3_external/) | Optional frozen encoder and category transfer evidence. |
-| [`code/study_v3.py`](code/study_v3.py), [`code/study_model.py`](code/study_model.py), [`code/study_v3_report.py`](code/study_v3_report.py) | Main v3 experiments, bundle training and inference, and PDF generation. |
-| [`code/runs/study_cv/`](code/runs/study_cv/), [`code/runs/experiment_01/`](code/runs/experiment_01/) | Matched evaluation used by v3 and the original locked folds with product/ARFF examples. |
-| [`code/tests/`](code/tests/) | Checks for preparation, temporal boundaries, fold isolation, model inputs and alert policies. |
+| [`code/main.py`](code/main.py) | Prepare datasets, run cross-validation, evaluate given splits, train binaries and score a history. |
+| [`code/study_model.py`](code/study_model.py) | Score products, build the queue and recalibrate the released Logistic bundle. |
+| [`code/runs/study_v5/deployment/`](code/runs/study_v5/deployment/) | Released estimator, fitted text stack, calibration parameters and checksums. |
+| [`code/runs/study_v3_weka/`](code/runs/study_v3_weka/) | Named J48 and SimpleLogistic binaries, configuration and fold metrics. |
+| [`code/data/prepared/`](code/data/prepared/) | Clean product cohort, decision dates and source manifests. |
+| [`code/runs/experiment_01/`](code/runs/experiment_01/) | Original fold assignments, results and ARFF inputs. The submission builder completes all split exports in the package. |
+| [`code/runs/study_v5/`](code/runs/study_v5/) | Annual predictions, cohorts, metrics, weights and alert comparisons. |
+| [`code/study_v5_report.py`](code/study_v5_report.py), [`code/study_v5_report_support.py`](code/study_v5_report_support.py) | Build the current PDF and verify its raw-field and Weka evidence. |
+| [`code/tests/`](code/tests/) and [`code/README.md`](code/README.md) | Test suite and detailed environment, runtime and reproduction instructions. |
 
 ## Authors
 

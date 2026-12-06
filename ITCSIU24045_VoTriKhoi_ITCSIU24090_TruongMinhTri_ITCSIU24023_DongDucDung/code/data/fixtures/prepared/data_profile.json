@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "product_schema_version": 1,
+  "products_file": "products.csv.gz",
+  "products_sha256": "f6ad37d8b8b7019af20bb87ff58cc84fc30059e94a55c38c71e317fe16da3ca0",
+  "raw_file": "reviews.jsonl",
+  "raw_bytes": 45615,
+  "raw_sha256": "90f1775deaf201a4aaef4d044c73452602fd37c15bdb77233a7d37790d5c0a4c",
+  "source_url": null,
+  "revision": null,
+  "source_config": {
+    "timestamp_field": "timestamp",
+    "timestamp_unit": "ms",
+    "timestamp_min_utc": "1996-01-01T00:00:00Z",
+    "timestamp_max_exclusive_utc": "2024-01-01T00:00:00Z"
+  },
+  "sample_rule": [
+    10,
+    5,
+    2
+  ],
+  "raw_rows": 347,
+  "invalid_json": 1,
+  "missing_id": 0,
+  "invalid_rating": 0,
+  "invalid_timestamp": 0,
+  "duplicates_removed": 1,
+  "clean_reviews": 345,
+  "missing_timestamp_field": 0,
+  "invalid_timestamp_type": 0,
+  "timestamp_out_of_range": 0,
+  "products_total": 23,
+  "products_under_15": 1,
+  "products_tied_timestamp": 2,
+  "products_used": 20,
+  "normal_count": 10,
+  "risk_count": 10,
+  "both_timestamp_fields": 0,
+  "comparable_timestamp_pairs": 0,
+  "unequal_timestamp_pairs": 0,
+  "products_between_10_and_14": 1,
+  "status": "ok",
+  "products_columns": 5,
+  "reviews_per_product_bins": {
+    "1–4": 0,
+    "5–9": 0,
+    "10–14": 1,
+    "15–29": 22,
+    "30+": 0
+  },
+  "future_low_count_bins": {
+    "0": 0,
+    "1": 10,
+    "2": 10,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "example_invalid_line_numbers": {
+    "invalid_json": [
+      347
+    ]
+  },
+  "clean_timestamp_range_utc": [
+    "2023-11-14T22:13:20.000+00:00",
+    "2023-11-28T22:13:20.000+00:00"
+  ],
+  "tie_rate_among_products_with_15_reviews": 0.09090909090909091,
+  "risk_rate_among_eligible": 0.5,
+  "span_days_percentiles": {
+    "p10": 9.0,
+    "p50": 9.0,
+    "p90": 9.0,
+    "p99": 9.0
+  },
+  "sqlite_query_plan": [
+    "SCAN reviews"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "part": "review",
+  "seconds": 236.0102153000189,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "runs/study_v5/metrics.csv": "d0de00222e143fab3715c527cc57398fb8d01c7baf50c779706251f56da8d310",
+    "runs/study_v5/test.csv": "64f74072d9ce4050688098d7b8d9ab716d2cf4ee4330cd90dae5b712e5cc9b57",
+    "runs/study_cv/predictions.csv": "c527b01991cc54bcba4964217d2412d7c9d202eaa7d2d916b2568b19e8b2239a",
+    "runs/study_cv/settings.csv": "66040e3fc315e88e6ffcc624b2e32517d06f6095a41a73bdacf00db3a2515aca",
+    "runs/study_v3/variant_metrics.csv": "b2bd4a60457b12f1376305388d305f165d0bfd3afecbadd3e2aa9beadca409ca"
+  },
+  "outputs": {
+    "annual_skill.csv": "0cc63a81d89d1b86dc03c52a2144a58e7c62d72e3f34697bf0371b2159abc5b7",
+    "month_swap.csv": "f85c67a01725b908ad944d16c268941af428942c84d55fd7ed68f1ff936bae08",
+    "four_view_scores.csv": "21530f668fd25cea48facae39bfa2ae3818a9c08aa93571afe30ab5b71238326",
+    "four_view_folds.csv": "0aeeb4307866017c52f8ac6dd3645b779ef3e0b6165625e184b24c16add6d41f",
+    "four_view_interval.csv": "4d2369933df0b11732cd150974e69668c77bd08ab61efeb7e585ffa52016bbe3"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "parent_total": 94319,
+  "scorable_in_workspaces": 23342,
+  "complete": 17868,
+  "risk_complete": 3366,
+  "unresolved": 5474,
+  "unresolved_with_followup": 4109,
+  "unresolved_without_followup": 1365,
+  "partial_by_exposure": [
+    {
+      "observed": 1,
+      "parents": 1172,
+      "at_least_two_low": 0
+    },
+    {
+      "observed": 2,
+      "parents": 1087,
+      "at_least_two_low": 103
+    },
+    {
+      "observed": 3,
+      "parents": 971,
+      "at_least_two_low": 168
+    },
+    {
+      "observed": 4,
+      "parents": 879,
+      "at_least_two_low": 208
+    }
+  ]
+}

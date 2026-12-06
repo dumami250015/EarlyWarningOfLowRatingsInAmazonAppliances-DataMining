@@ -1,0 +1,17 @@
+{
+  "analysis": "cv",
+  "seconds": 477.84212759998627,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "runs/study_cv/predictions.csv": "c527b01991cc54bcba4964217d2412d7c9d202eaa7d2d916b2568b19e8b2239a",
+    "runs/study_v3/coefficients.csv": "f19845cea98245596230b10ce8dddc848dc65ab23380ccb42d0d1d9b04d5c98c"
+  },
+  "files": {
+    "random_five.csv": "12f4df6e09f0c3bd719148949a91738728539754e7ea2a0db8ff676e8a8f2ac1",
+    "capacity_ci.csv": "69ad93072526ee60714cc66f608a016c42c4670b070d23de9d48d875dd945827",
+    "coefficient_signs.csv": "ebdd706502c6f39b913e30ef65ebac0ced806997e7ad5181f826d711b845edde",
+    "specialist.csv": "ae0ce4ef86418c3d482a17fb9c5ac8ce6ed5517e54fbb1a405e07b604cd4dcb0",
+    "specialist_summary.json": "cf16fd78462fe03f330beb32f536136e2f79a61d2e650d57f50b5669c195e233"
+  }
+}

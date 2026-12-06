@@ -1,0 +1,13 @@
+{
+  "analysis": "shadow",
+  "seconds": 123.73325170000317,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045",
+    "runs/study_v5/deployment/metadata.json": "2fb6893f5b1f0147ba8ef71e9081f1b2c20d95f96e2caa3d70056507b4a3de25"
+  },
+  "files": {
+    "shadow.json": "d6bee80071bb6acb1a23e579fdea13040ed89791b4f6d6c7d88a8803b73130cb",
+    "shadow_scores.csv": "cffa72ad2deff257a9d333f9cdc05c59054b463f7ceeffa1b92ecea69003c1fd"
+  }
+}

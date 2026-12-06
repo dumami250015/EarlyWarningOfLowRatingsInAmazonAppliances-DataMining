@@ -1,0 +1,2 @@
+candidate,reference,folds,draws,mean_ap_difference,lower_95,lower_one_sided_95,upper_95,margin,passes
+four_view,full_text,10,1000,-0.0008847770123998122,-0.0035239414972831704,-0.0030889298427562374,0.0016952425104332929,-0.001,False
