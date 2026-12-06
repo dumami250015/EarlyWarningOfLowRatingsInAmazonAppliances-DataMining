@@ -1,5 +1,31 @@
 # Pipeline triển khai cảnh báo đánh giá thấp trên Amazon Reviews’23
 
+## 0C. Đặc tả v4 — lựa chọn theo thời điểm và hàng đợi có giới hạn
+
+### 0C.1. Phạm vi và mốc giữ nguyên
+
+- Giữ định nghĩa `RISK`, bảng 17.868 sản phẩm, ba lần chia 10 fold và pipeline Weka trên sáu đặc trưng ARFF. Giữ các phân tích PrefixSpan, matched Logistic–CatBoost, độ trễ và đối chứng ngoài danh mục. V4 bổ sung câu hỏi về chính sách theo thời điểm. [Đánh giá v4](Danh_gia_Pipeline_va_Report_v4.md)
+- Logistic text vẫn là bundle mặc định. Ba cửa sổ lịch v4 đã được dùng để phân tích ở v3 nên bằng chứng mới mang tính hồi cứu. Việc đổi mô hình triển khai cần kiểm tra độc lập trên dữ liệu phát sinh sau bộ hiện tại. [Sai lệch khi chọn mô hình](https://jmlr.org/papers/v11/cawley10a.html)
+
+### 0C.2. Giao thức fit, chọn và chấm theo lịch
+
+1. Tạo ba origin UTC 2018-01-01, 2020-01-01, 2022-01-01 và ba cửa sổ quyết định rời nhau tương ứng 2018–2019, 2020–2021 và 2022 trở đi. Origin là mốc chốt chính sách. Cùng một sản phẩm test chỉ vào một cửa sổ.
+2. Với mỗi origin, ngày bắt đầu validation là 1/1 của năm ngay trước đó. **Fit** khi `t15 < validation_start`. **Validation** khi `t10 >= validation_start` và `t15 < origin`. **Test** khi `t10 >= origin` và trước origin tiếp theo nếu có. Các sản phẩm vắt qua ranh giới mà ở thời điểm đó chưa biết đủ năm review sau không vào tập fit/validation. Ghi phạm vi `t10`/`t15`, số `RISK` và fingerprint tập con. [Rolling-origin](https://doi.org/10.1016/S0169-2070(00)00065-0)
+3. Fit Ridge Logistic base, context và text với `C=0.5`, seed 42, trên cùng lứa dữ liệu. Stack văn bản được cross-fit chỉ trong tập fit. Cả validation và test nhận score từ cùng model đã khoá. Hiệu ứng `text - context` cô lập khối text; `text - base` đo thay đổi từ toàn bộ bổ sung.
+4. Thử `score = (1−w)*base + w*text` với `w ∈ {0, 0.25, 0.5, 0.75, 1}`. Chọn `w` có AP validation cao nhất, ưu tiên `w` thấp hơn khi bằng nhau. Giữ lưới cho cả ba mốc. Tuyến đánh giá chính so blend đã chọn với text và base cùng lứa. Mọi phép chọn hoàn tất trước khi đọc nhãn test. So với nhánh v3 chỉ để đối chiếu mô tả vì lứa fit của v3 khác.
+
+### 0C.3. Ngưỡng, công suất và độ bất định
+
+- Trên validation, học ngưỡng thực nghiệm tối thiểu hoá `3 FN + FP` riêng cho từng score. Fit thêm sigmoid trên logit của score validation rồi chấm ngưỡng xác suất 0,25 để đối chiếu. Với chi phí không đổi, ngưỡng kỳ vọng là `FP/(FP+FN)`. Báo AP/Brier/log loss trên score raw, Brier/log loss sau sigmoid, alert share, precision, recall và cost trên test. Giữ 0,3323 của nhánh text v3 và mốc không cảnh báo làm đối chứng mô tả. [Chi phí sai phân loại](https://ijcai.org/proceedings/2001/133) · [Calibration](https://scikit-learn.org/stable/modules/calibration.html)
+- Đo top 5% theo `ceil(0.05*n)` với tie theo parent ID tăng dần. Ghi score, cờ theo ngưỡng và nhãn của từng parent trong test, kèm id và tháng quyết định. Lấy 1.000 bootstrap ghép cặp theo khối tháng để ước lượng ΔAP và chênh cost của blend so với text; giữ scorer và chính sách cố định. Khoảng phản ánh biến động khối tháng trong dữ liệu đã giữ lại, chưa gồm biến thiên do fit lại hoặc lựa chọn nhiều giả thuyết.
+- Thêm lệnh `study_model.py queue --input <batch.json> --limit N [--policy cost|f2|half]`. Batch là mảng các lịch sử theo schema `predict`. Tải model một lần, phát hiện trùng `parent_asin`, xếp hạng theo `(-p_risk, parent_asin)`. `--limit` là số nguyên không âm, tùy chọn `--policy` thêm điều kiện `p_risk >= threshold`. Khi có bản ghi lỗi, CLI trả lỗi và chưa xuất JSON của batch. Giữ CLI single-product trước đó.
+
+### 0C.4. Đối soát dữ liệu, báo cáo và bàn giao
+
+- Kiểm tra `profile` của workspace revision khớp source/product hash, `t10` bằng timestamp thứ 10, `t15 > t10`, numeric hữu hạn, text đủ 10 review và khóa join không trùng. V4 ghi checksum các tệp nguồn ở tầng workspace để phát hiện thay đổi khi phân tích lại. Báo 17.868 đủ nhãn trên toàn bộ parent và trên tổng quan sát đủ lịch sử tại hai workspace, đếm 5.474 lịch sử thiếu nhãn và số dương đã biết trong 4.109 cửa sổ có phần kết quả. Các mẫu thiếu nhãn dùng cho chẩn đoán, không đưa vào test chính.
+- Tái tính AP, Brier, log loss, chi phí và top budget từ artefact test; kiểm tra test không chồng lấp và vết fit/validation phù hợp mốc. Đối chiếu số liệu với abstract, mục 5.6 và kết luận. Giữ template bảy phần, ví dụ ARFF, hai Weka model, metadata, lệnh dự đoán và link GitHub. Ghi rõ các giới hạn dữ liệu bằng evidence.
+- Bàn giao v4 chỉ khi PDF, evidence v4, model text/Weka và checksum khớp. Giữ khả năng đóng gói phiên bản cũ bằng lệnh mặc định, bật cổng v4 cho phiên bản mới. Kiểm CRC, các đường dẫn tương đối, nạp lại bundle và tái tạo report từ thư mục giải nén đã kiểm chứng. Raw, workspace, installer và môi trường ảo không nằm trong ZIP.
+
 ## 0B. Đặc tả sau phản biện lần ba
 
 ### Câu hỏi, tham chiếu và quy tắc lựa chọn

@@ -1,5 +1,21 @@
 # Appliance Review Risk
 
+## Fixed-vintage study
+
+Run from `code` with the project Python environment. You can verify the published evidence and regenerate the PDF without fetching raw reviews.
+
+```powershell
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python study_v4.py --verify runs\study_v4
+& $python study_v3_report.py --study-v4 --output report_reproduced.pdf
+```
+
+After preparing both local training workspaces, run `study_v4.py --out runs/study_v4_rebuilt` to rerun the chronological study into a fresh path. This runner uses the prepared product cohort, the v3 text cutoff as a comparison and the same held-out windows across its four scorers. The output records checksums for each training input and verifies the held-out metrics against the resulting scores.
+
+To use the review queue, run `study_model.py queue --input batch.json --limit 10 --policy cost`. The JSON has an outer array with one ten-review array per product. Each parent ID must appear once. Without `--policy`, the scores and capacity determine selection. With a policy, selected products must also meet the saved threshold. For a one-product demo, wrap the contents of `data/demo_text_history.json` in an additional JSON array.
+
+Use `assemble_delivery.py --study-v4 --report ../report.pdf --out ../new_submission` for a fresh folder with v4 evidence and checks. This mode verifies the published cohort, metric replay and bundled model checksums. Passing `--out` requires a new path.
+
 ## Follow-up study
 
 The final paper reproduces from the archived metrics and graphics. From `code`, use `study_v3_report.py --output report_reproduced.pdf` with the project Python environment. To score the deployed Logistic text bundle, run `study_model.py predict --policy cost`. To score the second Weka export, run `study_weka.py --bundle runs/study_v3_weka --model logistic --predict data/demo_history.json` with JDK 17. The `--model tree` option selects the J48 export.

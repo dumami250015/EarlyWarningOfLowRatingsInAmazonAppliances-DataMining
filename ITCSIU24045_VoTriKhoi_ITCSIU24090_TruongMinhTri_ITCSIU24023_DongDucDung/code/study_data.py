@@ -61,8 +61,9 @@ def extract(raw, prepared, revision, config, output, meta):
     if sha256_file(raw) != manifest["raw_sha256"] or sha256_file(products_path) != manifest["products_sha256"]:
         raise ValueError("The source or product table differs from the pinned manifest")
     existing = read_json(revision / "profile.json")
-    if existing["products_sha256"] != manifest["products_sha256"]:
-        raise ValueError("Revision workspace uses different labeled products")
+    if (existing["products_sha256"] != manifest["products_sha256"]
+            or existing["source_sha256"] != manifest["raw_sha256"]):
+        raise ValueError("Revision workspace uses different labeled products or raw reviews")
     histories = {sample.parent_asin: dict(zip(sample.history.timestamps_ms, sample.history.ratings, strict=True))
                  for sample in products}
     unlabeled = {row["parent_asin"] for row in read_rows(revision / "unlabeled.csv")}

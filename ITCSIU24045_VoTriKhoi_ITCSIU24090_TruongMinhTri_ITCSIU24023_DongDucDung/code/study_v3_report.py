@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
-from reportlab.platypus import Paragraph, Table
+from reportlab.platypus import PageBreak, Paragraph, Table
 
 from build_report import MEMBERS, WIDTH, fmt, percent, small_caps
 from data_io import read_json, read_products
@@ -69,7 +69,51 @@ def results(p, cv, wk, main):
                      "Main and Weka comparisons. Nadeau–Bengio intervals correct for dependent folds at nominal 95% per contrast. Raw p and family-wise Holm p are shown separately. Weka comparisons use the ten common folds.")
 
 
-def report(code, output):
+def fixed_vintage_report(p, evidence):
+    scores = read_rows(evidence / "metrics.csv")
+    cohorts = read_rows(evidence / "cohorts.csv")
+    weights = [r for r in read_rows(evidence / "weights.csv") if r["selected"] == "True"]
+    comparisons = read_rows(evidence / "intervals.csv")
+    origins = (2018, 2020, 2022)
+    windows = {2018: "2018–2019", 2020: "2020–2021", 2022: "2022 onward"}
+
+    def find(year, model="log_text", policy="empirical"):
+        return by(scores, origin=year, model=model, policy=policy)[0]
+
+    p.sub("5.6 Fixed-vintage evaluation and alert policies")
+    p.add("We examined three disjoint decision windows with rolling origins (Tashman, 2000). At each origin, we fitted base, context and text Logistic models with C=0.5 on parents whose review 15 preceded January 1 of the previous year. "
+          "Validation parents first became scorable in that previous year and finished the outcome window before the origin. The fitted models scored both validation and test. "
+          "This fixed model vintage ties score calibration to the scoring rule that produced the validation scores. The forward-refit analysis in Table 12 used newer fitting cohorts.")
+    p.add("The blend assigned a nonnegative weight to the text score and the remaining weight to the base score. We selected the weight from 0, 0.25, 0.5, 0.75 and 1 using validation AP, with ties favoring the lower text weight. "
+          "The test windows were used for evaluation. They had appeared in earlier diagnostics, so this remains a retrospective comparison (Cawley &amp; Talbot, 2010).")
+    p.table(("Decisions", "Fit n", "Val. n", "Test n", "Text wt.", "Base AP", "Context AP", "Text AP", "Blend AP"),
+            [(windows[y], *(f"{int(by(cohorts,origin=y,split=name)[0]['n']):,}" for name in ("fit","validation","test")),
+              fmt(by(weights,origin=y)[0]["weight"],2), *(fmt(find(y,model)["ap"],4) for model in ("log_base","log_context","log_text","blend")))
+             for y in origins],(66,39,39,42,39,46,51,46,52),"Frozen-vintage ranking by decision window. The text-minus-context contrast isolates the change from adding text. All scores are evaluated on the same products within each row.")
+    p.table(("Decisions", "Blend Δ AP", "Nominal 95% interval", "Blend Δ cost", "Nominal 95% interval"),
+            [(windows[int(r["origin"])],signed(r["ap_delta"]),f"[{signed(r['ap_low'])}, {signed(r['ap_high'])}]",
+              signed(r["cost_delta"],3),f"[{signed(r['cost_low'],3)}, {signed(r['cost_high'],3)}]")
+             for r in by(comparisons,candidate="blend",reference="log_text")],(81,70,109,62,98),
+            "Blend minus text. Costs use a separately chosen empirical threshold for each model. Intervals resample test months, keeping fitted rules fixed. They omit training uncertainty and are nominal per contrast.")
+    p.add("We compared threshold rules on the unchanged held-out scores. The empirical rule minimized three missed-risk units per false-alert unit on validation. "
+          "The probability rule used sigmoid calibration learned on validation followed by the expected-cost cutoff 0.25 (Elkan, 2001). "
+          "We also replayed the previously fitted threshold and selected the highest 5% by score, breaking ties by parent ID.")
+    p.table(("Decisions", "v3 cut", "New cut", "New alerts", "New cost", "Old cost", "Sigmoid cost", "Top-5% cost"),
+            [(windows[y],fmt(find(y,policy="v3_fixed")["threshold"],3),fmt(find(y)["threshold"],3),percent(find(y)["alert_share"],1),
+              fmt(find(y)["cost"]),fmt(find(y,policy="v3_fixed")["cost"]),fmt(find(y,policy="sigmoid_cost")["cost"]),
+              fmt(find(y,policy="top_5")["cost"])) for y in origins],(75,43,43,55,49,47,56,52),
+            "Logistic text on the frozen-vintage predictions. All costs are per product at FN:FP = 3:1. New cut and alerts refer to the vintage-specific empirical threshold. Old cost uses the v3 cutoff on these same scores.")
+    last = find(2022)
+    p.add(f"For 2022 onward, sigmoid calibration changed text Brier from {fmt(last['brier'],4)} to {fmt(last['sigmoid_brier'],4)} "
+          f"and log loss from {fmt(last['log_loss'],4)} to {fmt(last['sigmoid_log_loss'],4)}. The score archive contains these metrics for all windows.")
+    rises = sum(float(r["ap_low"]) > 0 for r in by(comparisons,candidate="blend",reference="log_text"))
+    p.add(f"The blend's AP interval was above zero in {rises} of the three windows. The empirical blend-versus-text cost intervals covered zero. "
+          f"For the 2022+ text scorer, the new threshold changed cost from {fmt(find(2022,policy='v3_fixed')['cost'])} to {fmt(last['cost'])} "
+          f"and increased the alert share from {percent(find(2022,policy='v3_fixed')['alert_share'],1)} to {percent(last['alert_share'],1)}. "
+          "This cost reduction requires capacity for additional reviews.")
+
+
+def report(code, output, study_v4=False):
     runs=code/"runs"
     cv, audit, wk, transfer = (runs / s for s in ("study_cv","study_v3","study_v3_weka","study_v3_transfer"))
     record=read_json(audit/"manifest.json")
@@ -77,11 +121,21 @@ def report(code, output):
     chronology=read_json(transfer/"manifest.json")
     profile=read_json(code/"data/prepared/data_profile.json")
     features=read_json(audit/"data_profile.json")
-    assert record["repeats"]==3 and record["folds_sha256"]==weka["folds_sha256"]
-    assert record["products_sha256"]==chronology["products_sha256"]==profile["products_sha256"]
+    if (record["repeats"] != 3 or record["folds_sha256"] != weka["folds_sha256"]
+            or not record["products_sha256"]==chronology["products_sha256"]==profile["products_sha256"]):
+        raise ValueError("Report inputs use inconsistent folds or products")
     meta=read_json(code/"models_text/metadata.json")
     latency=read_json(code/"models_text/latency.json")["log_text"]
-    assert meta["recommended"]=="log_text"
+    if meta["recommended"] != "log_text":
+        raise ValueError("Report expects the selected Logistic text bundle")
+    v4_evidence = runs / "study_v4"
+    temporal_abstract = ""
+    if study_v4:
+        from study_v4 import verify_evidence
+
+        verify_evidence(code, v4_evidence)
+        last = by(read_rows(v4_evidence/"intervals.csv"),origin=2022,candidate="blend",reference="log_text")[0]
+        temporal_abstract = f"In the fixed-vintage 2022+ replay, the validation-selected blend changed AP by {signed(last['ap_delta'],3)} versus text. "
     contrasts=read_rows(audit/"contrasts.csv")
     work=read_rows(cv/"metrics.csv")
     dates=read_rows(transfer/"calendar.csv")
@@ -108,6 +162,10 @@ def report(code, output):
     source=read_json(code/"data/prepared/source_manifest.json")
     title="Early Warning of Low Ratings in Amazon Appliances"
     p=Paper()
+    if study_v4:
+        p.styles["reference"].fontSize = 9.5
+        p.styles["reference"].leading = 11.5
+        p.styles["reference"].spaceAfter = 4
     p.add(small_caps(title,18),"cover")
     p.story.append(Table([[Paragraph(f"<b>{escape(name)}</b><br/>{sid}",p.styles["author"]) for name,sid in MEMBERS]],
                          colWidths=[WIDTH/3]*3,hAlign="LEFT",style=[("LEFTPADDING",(0,0),(-1,-1),0)]))
@@ -120,7 +178,7 @@ def report(code, output):
           f"Logistic text AP changes over the base model ranged from {signed(min(gains),3)} to {signed(max(gains),3)} across five forward cutoffs. "
           f"On ten folds Logistic text achieved AP {first_ap:.3f}, about {percent(oracle_fraction,0)} of the normalized AP of the conditional latent-risk simulation "
           f"(AP {oracle['mean_ap']:.3f}). At 5% review capacity, precision was {percent(average(five,'precision'),1)} and recall was "
-          f"{percent(average(five,'recall'),1)}. A 3:1 rule saved {percent(1-cost/blank,0)} versus no alerts. "
+          f"{percent(average(five,'recall'),1)}. A 3:1 rule saved {percent(1-cost/blank,0)} versus no alerts. {temporal_abstract}"
           f'The code is available at: <link href="{repo}" color="#173e76"><font size="7.6">{repo}</font></link>.',"abstract")
 
     p.section("1. Introduction")
@@ -310,6 +368,15 @@ def report(code, output):
     p.add(f"The labeled cohort covered {percent(profile['products_used']/profile['products_total'],1)} of parents. Median outcome delay was {lifetime['outcome_delay_days_median']:.0f} days "
           f"and its 90th percentile was {lifetime['outcome_delay_days_p90']:.0f} days. Parents with 10–14 reviews had longer median first-ten histories "
           "than those with fully observed labels. We assumed the version of each review in the release represented its historical content. The source lacked historical edit records that would let us estimate the edit rate.")
+    if study_v4:
+        coverage=read_json(v4_evidence/"coverage.json")
+        p.add(f"In the prepared workspaces, {coverage['scorable_in_workspaces']:,} parents had valid first-ten histories recorded for scoring. Of these, "
+              f"{coverage['complete']:,} ({percent(coverage['complete']/coverage['scorable_in_workspaces'],1)}) had complete labels. "
+              "This workspace denominator combines the locked labeled cohort with valid histories from the 10–14 review group.")
+        p.table(("Observed future reviews", "Parents with incomplete window", "Already at least two lows"),
+                [(0,f"{coverage['unresolved_without_followup']:,}",0),
+                 *((r['observed'],f"{r['parents']:,}",r['at_least_two_low']) for r in coverage['partial_by_exposure'])],
+                (124,175,121),"Outcome coverage after review ten. An incomplete window can already meet the RISK rule. Evaluation used complete windows, so these counts are diagnostics for label coverage.")
     external=runs/"study_v3_external"
     if (external/"manifest.json").is_file():
         sensitivity=read_json(external/"manifest.json")
@@ -333,6 +400,9 @@ def report(code, output):
                                ("risk_180","Two low in 180 days")) for rows in [by(endpoints,label=key)]],
             (139,67,72,50,92),"Alternate endpoint sensitivity. All use CatBoost on numeric context. The count is regressed with squared error and ranked against the main binary outcome. Different horizons use distinct cohorts and prevalences.")
 
+    if study_v4:
+        fixed_vintage_report(p,v4_evidence)
+
     p.section("6. Conclusions")
     p.add(f"<b>RQ1.</b> The CatBoost text minus Logistic text effect was {signed(method['delta_ap'])}; the upper interval bound of {float(method['ci_high']):+.4f} fell below the preset 0.003 advantage. "
           "We selected Logistic text. Weka SimpleLogistic provided a competitive numeric reference while the J48 export exposed readable split rules.")
@@ -341,10 +411,13 @@ def report(code, output):
           f"The ten-fold model was {oracle['mean_ap']-first_ap:.3f} AP below the simulated latent-risk reference ({percent(oracle_fraction,0)} of its prevalence-adjusted gain). The simulation assumed a stationary product risk and conditionally independent reviews.")
     p.add(f"<b>RQ3.</b> A 5% budget achieved {percent(average(five,'precision'),1)} precision and {percent(average(five,'recall'),1)} recall. The 3:1 cost rule cost {cost:.3f} per product against {blank:.3f} with no alerts. "
           "The cost and F2 policies express different preferences for missed risks and review capacity.")
+    if study_v4:
+        p.add("The fixed-vintage replay tested a configurable text weight and separate validation thresholds. The historical results support reporting costs and alert capacity alongside AP. "
+              "We kept the full Logistic text bundle and provided a deterministic queue with a user-set limit and optional threshold gate. A prospective holdout would be required to promote a new scorer.")
     p.sub("Lessons and limitations")
     p.add("Historical low count concentrated much of the numeric signal. Rating and textual tone overlap, and extracting review text drove the compute cost. "
           "Chronological validation used only outcome windows completed before each cutoff. Choice of a single category, observation of at least 15 reviews, and imperfect title groups constrain transfer. "
-          "Future work could test the lightweight candidates prospectively, collect versioned stable catalog attributes, and validate on a second product category.")
+          "Future work could test the lightweight candidates prospectively, collect versioned stable catalog attributes, and validate across additional product categories.")
 
     p.section("7. References")
     references=[(escape(entry),url) for entry,url in (*REFERENCES,*STUDY_REFERENCES) if entry.startswith(("Hall,","Hou,","Holm,","le Cessie,","Nadeau,","Pei,","Prokhorenkova,","Saito,","Weinberger,","Reutemann,","JPype"))]
@@ -357,9 +430,17 @@ def report(code, output):
                        ("University of Waikato (2026c). Bagging API. Accessed December 5, 2026.","https://weka.sourceforge.io/doc.dev/weka/classifiers/meta/Bagging.html")])
     if minilm.is_file():
         references.append(("Sentence Transformers (n.d.). all-MiniLM-L6-v2 model card. Accessed December 5, 2026.","https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2"))
+    if study_v4:
+        references.extend((
+            ("Cawley, G. C., &amp; Talbot, N. L. C. (2010). On over-fitting in model selection and subsequent selection bias in performance evaluation. JMLR, 11, 2079–2107.","https://jmlr.org/papers/v11/cawley10a.html"),
+            ("Elkan, C. (2001). The foundations of cost-sensitive learning. IJCAI, 973–978.","https://ijcai.org/proceedings/2001/133"),
+            ("Tashman, L. J. (2000). Out-of-sample tests of forecasting accuracy. International Journal of Forecasting, 16(4), 437–450.","https://doi.org/10.1016/S0169-2070(00)00065-0"),
+        ))
     for entry,url in sorted(references,key=lambda pair:pair[0].casefold()):
         keep(p,lambda: p.add(f'{entry}<br/><link href="{url}" color="#173e76">{escape(url)}</link>',"reference"))
 
+    if study_v4:
+        p.story.append(PageBreak())
     p.section("Appendix A. Commands and inference")
     p.add("Run from code/ with Python 3.11 and JDK 17. Examples use PowerShell. The supplied Unix launcher uses the project environment and remains unverified on Linux.")
     p.code(r'.\.venv\Scripts\python.exe fetch_data.py'+'\n'+r'.\run.cmd prepare --raw data\raw\Appliances.jsonl --out data\rebuilt'+'\n'+
@@ -386,7 +467,21 @@ def report(code, output):
     keep(p,lambda: p.code("[\n"+",\n".join(example)+"\n  ...\n]"))
     p.add("Example output from the deployed Logistic text bundle.")
     demo_out=latency["example"]
-    keep(p,lambda: p.code(json.dumps(demo_out,indent=2)))
+    if study_v4:
+        fields=list(demo_out)
+        groups=[json.dumps({k:demo_out[k] for k in fields[i:i+3]},separators=(",", ": "))[1:-1] for i in (0,3)]
+        keep(p,lambda: p.code("{" + ",\n ".join(groups) + "}"))
+    else:
+        keep(p,lambda: p.code(json.dumps(demo_out,indent=2)))
+    if study_v4:
+        p.sub("A.1 Capacity-limited review queue and replay")
+        p.add("In batch.json, place one ten-review array per product inside a top-level array. Each parent must appear once. The queue loads one bundle and orders descending by score, then ascending by parent ID. "
+              "The response contains the rank, score and selection flag for each product. The limit bounds selections. Adding cost requires the saved cost threshold as well.")
+        keep(p,lambda: p.code(r'.\.venv\Scripts\python.exe study_model.py queue --input batch.json `'+'\n'+
+                             r'  --limit 10 --policy cost'+'\n'+
+                             r'.\.venv\Scripts\python.exe study_v4.py --verify runs\study_v4'+'\n'+
+                             r'.\.venv\Scripts\python.exe study_v3_report.py --study-v4 `'+'\n'+
+                             r'  --output report_reproduced.pdf'))
     p.build(output,title)
 
 
@@ -394,5 +489,6 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--code",type=Path,default=ROOT)
     parser.add_argument("--output",type=Path,default=ROOT.parent/"report.pdf")
+    parser.add_argument("--study-v4",action="store_true",help="include the verified v4 fixed-vintage analysis")
     args=parser.parse_args()
-    report(args.code,args.output)
+    report(args.code,args.output,args.study_v4)

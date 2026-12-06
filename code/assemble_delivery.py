@@ -22,14 +22,34 @@ PROGRAM = (
     "study_transfer.py", "study_embeddings.py", "study_figures.py", "study_model.py", "study_report.py", "study_merge.py",
     "run.sh", "study_complaints.py", "study_v3.py", "study_v3_transfer.py", "study_v3_summary.py", "study_minilm.py",
     "study_v3_external.py", "study_v3_report.py",
+    "study_v4.py",
 )
 
 
-def assemble(report, target):
+def verify_v4_release(code):
+    from study_v4 import require_hashes, verify_evidence
+
+    verify_evidence(code, code / "runs/study_v4")
+    bundles = code / "models_text"
+    meta = read_json(bundles / "metadata.json")
+    if meta["recommended"] != "log_text":
+        raise ValueError("Unexpected active model in the v4 package")
+    require_hashes(bundles, meta["checksums"], ("CATBOOST_TEXT.cbm", "LOGISTIC_TEXT.joblib", "REVIEW_TEXT_STACK.joblib"))
+    weka = code / "runs/study_v3_weka"
+    manifest = read_json(weka / "manifest.json")
+    for key, filename in (("step2_artifact", "DECISIONTREE.model"), ("logistic_artifact", "WEKA_LOGISTIC.model")):
+        model = manifest[key]
+        if model["file"] != filename or sha256_file(weka / filename) != model["sha256"]:
+            raise ValueError(f"Weka model checksum mismatch: {filename}")
+
+
+def assemble(report, target, study_v4=False):
     text = "\n".join(page.extract_text() for page in PdfReader(report).pages)
     for phrase in ("ITCSIU24045", "ITCSIU24090", "ITCSIU24023", "Model Evaluation"):
         if phrase.casefold() not in text.casefold():
             raise ValueError(f"Report is missing required text: {phrase}")
+    if study_v4 and "fixed-vintage" not in text.casefold():
+        raise ValueError("The v4 package requires the fixed-vintage report section")
     verification = read_json(ROOT / "runs" / "verification.json")
     clean = read_json(ROOT / "runs" / "clean_install.json")
     if verification["status"] != "passed" or set(verification["relocated_model_ids"]) != set(REGISTRY):
@@ -55,6 +75,8 @@ def assemble(report, target):
             source = ROOT / "runs" / name
             if source.is_dir():
                 shutil.copytree(source, code / "runs" / name)
+        if study_v4:
+            shutil.copytree(ROOT / "runs" / "study_v4", code / "runs" / "study_v4")
         if (ROOT / "models_tuned").is_dir():
             shutil.copytree(ROOT / "models_tuned", code / "models_tuned")
         if (ROOT / "models_revised").is_dir():
@@ -74,12 +96,15 @@ def assemble(report, target):
             source = report if path.name == "report.pdf" else ROOT / path.relative_to(code)
             if sha256_file(source) != sha256_file(path):
                 raise RuntimeError(f"Copied artifact failed checksum: {path.name}")
+        if study_v4:
+            verify_v4_release(code)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--report", type=Path, default=ROOT.parent / "report.pdf")
     cli.add_argument("--out", type=Path, default=ROOT.parent / GROUP)
+    cli.add_argument("--study-v4", action="store_true", help="require and verify current v4 evidence")
     inputs = cli.parse_args()
-    assemble(inputs.report.resolve(), inputs.out.resolve())
+    assemble(inputs.report.resolve(), inputs.out.resolve(), inputs.study_v4)
     print(f"Published submission folder: {inputs.out}")

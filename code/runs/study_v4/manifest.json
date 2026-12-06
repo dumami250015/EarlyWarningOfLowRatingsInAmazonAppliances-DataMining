@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "origin_windows": [
+    [
+      2018,
+      2020
+    ],
+    [
+      2020,
+      2022
+    ],
+    [
+      2022,
+      null
+    ]
+  ],
+  "weight_grid": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "seed": 42,
+  "bootstrap_draws": 1000,
+  "v3_text_threshold": 0.33233243731767087,
+  "cost_ratio": 3,
+  "inputs": {
+    "data/prepared/products.csv.gz": "c9fefd6738b49fe1845c83c805d0be5fb401e45d0527a0ff9d27987a3ef0914f",
+    "data/prepared/product_dates.csv": "ff1c011a0caa1cc27e66627eaca8fc71507f662734b1f895320a25f86e184f31",
+    "data/prepared/data_profile.json": "feee2ca16c3d88c486d3271ea1d6c30e3d0c6b93af7f9e40e7ee4e6af99bb009",
+    "data/prepared/source_manifest.json": "a034d5d5a165f939e345200efd14aa623f1aa865c599315868a1b6845ab35fb6",
+    "runs/study_v3_transfer/manifest.json": "6ce3b627afb4789965e50dab480463d3058df0f3fac980c5836f3922a2aa77c2",
+    "runs/experiment_01/folds.csv": "f63df96d3fd757d5728b13707eab29481a68ede5f647e9d3bf34cde29d702045"
+  },
+  "fit_workspaces": {
+    "data/revision_workspace/profile.json": "3bfd3b03dd21dab2c7c56f5263b33175afcc67c1044932967e15740914bbbfba",
+    "data/revision_workspace/history_context.csv": "e3c32632fdbb780e221a41db7c0723062a6136cdb43d3189a26b291e57010b2d",
+    "data/revision_workspace/outcomes.csv": "0a54bd01cb8ef33acb0b42591eac708d20109fc53232a4744e93d18ae52dbad2",
+    "data/revision_workspace/unlabeled.csv": "161b56a653f87e6eb9f3923e8c478dd53585cf34a99daf5cbdc9b3078fd42761",
+    "data/study_workspace/manifest.json": "821b15983af9efafc9a2653e4b3eb34b69a12cd0dbd0cbf7853de72a493a6a59",
+    "data/study_workspace/reviews.jsonl.gz": "f209c32728a927c121fa27c2693d143c128fc952256946b4fbc17ef2fd1d32a6",
+    "data/study_workspace/partial_outcomes.csv": "3ed85a7a9709c789ca27134a32d418c03efc0219c39ea38c375490052485f4b4"
+  },
+  "files": {
+    "cohorts.csv": "7791745c616c35aff787e3113e0097291ecd8c8052462116f8dd962bf62c5bfb",
+    "weights.csv": "eed832447fa6213e0b2633317f35078bef119c324260ac53f52bfd8c9867634c",
+    "metrics.csv": "de6d3e70a8e6a64ea628801241b8b33e8d962d6a13192f646b26744ab07c692a",
+    "predictions.csv": "e89f5280a66426aaef97b8a6c6f6ec2fcee52aea5b40400255f8cc6f030b9385",
+    "intervals.csv": "8490e04675f8ec3ad30fa0cf5eb245925b7546e4212322ab0f8c801cbb08f711",
+    "coverage.json": "e6aa833bfb647b687c49a6bc961ff4174b9d5ee767b05dbaa6fbaf9a99dd05d7"
+  },
+  "seconds": 63.40445669996552
+}

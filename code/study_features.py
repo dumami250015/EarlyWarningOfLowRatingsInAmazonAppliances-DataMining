@@ -80,6 +80,10 @@ def load_study(prepared, revision, workspace):
     manifest = read_json(workspace / "manifest.json")
     if sha256_file(products) != manifest["products_sha256"]:
         raise ValueError("Study workspace does not match the prepared products")
+    profile = read_json(revision / "profile.json")
+    if (profile["products_sha256"] != manifest["products_sha256"]
+            or profile["source_sha256"] != manifest["raw_sha256"]):
+        raise ValueError("Numeric and text workspaces use different source provenance")
     samples = read_products(products)
     ids = [sample.parent_asin for sample in samples]
     numeric = read_rows(revision / "history_context.csv")
@@ -91,12 +95,27 @@ def load_study(prepared, revision, workspace):
         raise ValueError("Mismatched study product order")
     base = make_matrix(sample.history for sample in samples)
     extended = np.array([[float(row[name]) for name in (*HISTORY_NAMES, *CONTEXT_NAMES)] for row in numeric])
+    if not np.isfinite(extended).all():
+        raise ValueError("Numeric context contains nonfinite values")
     ratings = np.array([sample.history.ratings for sample in samples])
     text_rows = [r[1] for r in raw]
+    for sample, outcome, reviews in zip(samples, outcomes, text_rows, strict=True):
+        decision, label_time = int(outcome["t10_ms"]), int(outcome["t15_ms"])
+        if decision != sample.history.timestamps_ms[-1] or label_time <= decision:
+            raise ValueError(f"Outcome chronology differs from history for {sample.parent_asin}")
+        if len(reviews) != 10 or any(len(r) != 4 or not all(isinstance(s, str) for s in r[:2]) for r in reviews):
+            raise ValueError(f"Malformed text history for {sample.parent_asin}")
     docs, reviews = zip(*(documents(row, stars) for row, stars in zip(text_rows, ratings, strict=True)), strict=True)
-    partial = {row["parent_asin"]: row for row in read_rows(workspace / "partial_outcomes.csv")}
-    part = [(row, partial[row["parent_asin"]]) for row in read_rows(revision / "unlabeled.csv")
-            if row["parent_asin"] in partial]
+    partial_rows = read_rows(workspace / "partial_outcomes.csv")
+    partial = {row["parent_asin"]: row for row in partial_rows}
+    unresolved = read_rows(revision / "unlabeled.csv")
+    unresolved_ids = {row["parent_asin"] for row in unresolved}
+    if (len(partial) != len(partial_rows) or len(unresolved_ids) != len(unresolved) or set(ids) & unresolved_ids
+            or not partial.keys() <= unresolved_ids):
+        raise ValueError("Partial outcome parent IDs are inconsistent")
+    if any(not 0 <= int(r["low"]) <= int(r["observed"]) <= 4 or int(r["observed"]) < 1 for r in partial_rows):
+        raise ValueError("Partial label counts are inconsistent")
+    part = [(row, partial[row["parent_asin"]]) for row in unresolved if row["parent_asin"] in partial]
     return Study(samples, np.array(ids), np.array([s.label == "RISK" for s in samples], dtype=int),
                  np.array([s.future_low_count for s in samples]), np.column_stack((base, extended)),
                  text_matrices(docs, reviews), ratings, text_rows, np.array([r[2] for r in raw]), list(docs),

@@ -74,7 +74,7 @@ class Predictor:
         else:
             self.estimator = joblib.load(bundle / model_file)
 
-    def predict(self, raw, policy):
+    def score(self, raw):
         pid, history, context, _ = encode_input(raw)
         records = [(text_field(r, "title")[:300], text_field(r, "text")[:1200]) for r in raw]
         doc, review = documents(records, history.ratings)
@@ -82,9 +82,32 @@ class Predictor:
         text = stack_predict(self.stack, matrices, np.array([0]), np.array([history.ratings]))
         numeric = np.array([[*base_features(history), *history_features(history), *context]])
         risk = float(self.estimator.predict_proba(np.column_stack((numeric, text)))[:, 1][0])
+        return pid, risk
+
+    def predict(self, raw, policy):
+        pid, risk = self.score(raw)
         threshold = self.meta["thresholds"][self.model][policy]
         return {"parent_asin": pid, "model": self.model, "p_risk": risk, "policy": policy,
                 "threshold": threshold, "predicted_label": "RISK" if risk >= threshold else "NORMAL"}
+
+    def queue(self, histories, limit, policy=None):
+        if not isinstance(histories, list):
+            raise ValueError("Expected a JSON array of ten-review histories")
+        if type(limit) is not int or limit < 0:
+            raise ValueError("The review limit must be a nonnegative integer")
+        threshold = self.meta["thresholds"][self.model][policy] if policy else None
+        scored = {}
+        for history in histories:
+            pid, risk = self.score(history)
+            if pid in scored:
+                raise ValueError(f"Duplicate parent_asin in review queue: {pid}")
+            scored[pid] = risk
+        rows = []
+        for rank, (pid, risk) in enumerate(sorted(scored.items(), key=lambda item: (-item[1], item[0])), 1):
+            eligible = threshold is None or risk >= threshold
+            rows.append({"rank": rank, "parent_asin": pid, "p_risk": risk, "selected": rank <= limit and eligible})
+        return {"model": self.model, "limit": limit, "policy": policy, "threshold": threshold,
+                "scored": len(rows), "selected": sum(row["selected"] for row in rows), "items": rows}
 
 
 def benchmark(bundle, raw, output):
@@ -119,10 +142,16 @@ if __name__ == "__main__":
     fit.add_argument("--cv", type=Path, default=ROOT / "runs/study_cv")
     fit.add_argument("--out", type=Path, required=True)
     predict = commands.add_parser("predict")
+    queue = commands.add_parser("queue", help="rank products subject to an optional score gate and a review limit")
     timing = commands.add_parser("benchmark")
-    for parser in (predict, timing):
+    for parser in (predict, queue, timing):
         parser.add_argument("--bundle", type=Path, default=ROOT / "models_text")
+    for parser in (predict, timing):
         parser.add_argument("--input", type=Path, default=ROOT / "data/demo_text_history.json")
+    queue.add_argument("--input", type=Path, required=True)
+    queue.add_argument("--limit", type=int, required=True)
+    queue.add_argument("--model", choices=tuple(FILES))
+    queue.add_argument("--policy", choices=("cost", "f2", "half"))
     predict.add_argument("--model", choices=tuple(FILES))
     predict.add_argument("--policy", choices=("cost", "f2", "half"), default="cost")
     timing.add_argument("--out", type=Path, required=True)
@@ -131,5 +160,11 @@ if __name__ == "__main__":
         train_bundle(load_study(args.prepared, args.revision, args.workspace), args.cv, load_config(args.config), args.out.resolve())
     elif args.command == "benchmark":
         benchmark(args.bundle, read_json(args.input), args.out)
+    elif args.command == "queue":
+        try:
+            result = Predictor(args.bundle, args.model).queue(read_json(args.input), args.limit, args.policy)
+        except ValueError as error:
+            cli.error(str(error))
+        print(json.dumps(result, allow_nan=False))
     else:
         print(json.dumps(Predictor(args.bundle, args.model).predict(read_json(args.input), args.policy)))
