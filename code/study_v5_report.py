@@ -180,14 +180,12 @@ def introduction(p, code, profile, old, figures, samples, raw):
           "SimpleLogistic over ARFF, mines rating subsequences with PrefixSpan, and tests improvements with ridge Logistic, CatBoost and cross-fitted review text. "
           "Ten-fold cross-validation compared the classifiers. Annual out-of-time evaluations tested later decisions and informed the alert policy.")
     dataset = "https://amazon-reviews-2023.github.io/"
+    manifest = read_json(code / "data/prepared/source_manifest.json")
     p.add(f"<b>Dataset Used.</b> The Appliances category of Amazon Reviews’23 contains {profile['raw_rows']:,} review records and "
           f"{profile['products_total']:,} parents with valid reviews (McAuley Lab, 2023 and Hou et al., 2024). "
-          f"The pinned revision is <font face='Courier' size='8'>{profile['revision']}</font>. "
-          f"The downloaded file contains {profile['raw_bytes']:,} bytes. "
-          f'<link href="{dataset}" color="#173e76">{dataset}</link>')
-    manifest = read_json(code / "data/prepared/source_manifest.json")
-    p.add(f"<b>Raw SHA-256.</b> <font face='Courier' size='8'>{manifest['raw_sha256']}</font>. "
-          f'The <link href="{escape(manifest["source_url"], quote=True)}" color="#173e76">pinned archive</link> identifies the exact file. We verified the local snapshot against this digest.')
+          f'The <link href="{escape(manifest["source_url"], quote=True)}" color="#173e76">downloaded file</link> '
+          f"contains {profile['raw_bytes']:,} bytes. "
+          f'<link href="{dataset}" color="#173e76">Dataset documentation</link>.')
     p.add("<b>Research questions.</b> RQ1 measured the gain over Weka and tested CatBoost on matched features. RQ2 tested which rating, text and "
           "sequence signals carried across products and time. RQ3 measured the cost and capacity of alerting. Average precision (AP) summarizes RISK "
           "precision across recall levels. Cross-validation estimates performance by scoring each held-out product with a model fitted without that product.")
